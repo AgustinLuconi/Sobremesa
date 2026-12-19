@@ -1,6 +1,8 @@
 import type {
-  CategoriaGasto, Compra, EstadoCompra, EstadoPedido, Gasto, Insumo, MetodoPago, Movimiento, Pedido, Producto,
-  Categoria, Proveedor, RecetaItem, Resumen, Rol, TipoPedido, Token, UnidadMedida, Usuario, UsuarioAdmin,
+  CategoriaGasto, Compra, Cuenta, EstadoCaja, EstadoCompra, EstadoPedido, FoodCost, Gasto, IngenieriaMenu, Insumo,
+  InsumoSimple, Merma, Mesa, MetodoPago, MotivoMerma, Movimiento, Pedido, Producto, Categoria, Proveedor, RecetaItem,
+  ReporteCocina, Resumen, Rol, TipoMovimientoCaja, TipoPedido, Token, TurnoCaja, UnidadMedida, Umbrales, Usuario,
+  UsuarioAdmin,
 } from "./tipos";
 
 const CLAVE_TOKEN = "restaurante_token";
@@ -58,6 +60,7 @@ export interface NuevoPedido {
   items: { producto_id: number; cantidad: number; notas: string }[];
   tipo: TipoPedido;
   mesa?: string | null;
+  mesa_id?: number | null;
   notas?: string;
   nombre_cliente?: string;
 }
@@ -130,4 +133,41 @@ export const admin = {
   crearGasto: (datos: { categoria: CategoriaGasto; descripcion: string; monto: string; fecha?: string; proveedor_id?: number | null }) =>
     post<Gasto>("/admin/gastos", datos),
   borrarGasto: (id: number) => pedir<void>(`/admin/gastos/${id}`, { method: "DELETE" }),
+};
+
+/** Caja, mesas, mermas y cocina: lo usa el personal (recepción, cocina y admin) */
+export const operacion = {
+  umbrales: () => pedir<Umbrales>("/cocina/umbrales"),
+
+  cajaActual: () => pedir<EstadoCaja | null>("/caja/actual"),
+  abrirCaja: (fondo_inicial: string) => post<EstadoCaja>("/caja/abrir", { fondo_inicial }),
+  movimientoCaja: (tipo: TipoMovimientoCaja, monto: string, motivo: string) =>
+    post<EstadoCaja>("/caja/movimientos", { tipo, monto, motivo }),
+  cerrarCaja: (efectivo_contado: string, notas: string) => post<EstadoCaja>("/caja/cerrar", { efectivo_contado, notas }),
+  turnos: () => pedir<TurnoCaja[]>("/caja/turnos"),
+  turno: (id: number) => pedir<EstadoCaja>(`/caja/turnos/${id}`),
+
+  insumosMerma: () => pedir<InsumoSimple[]>("/mermas/insumos"),
+  registrarMerma: (datos: { insumo_id: number; cantidad: string; motivo: MotivoMerma; detalle: string }) =>
+    post<Merma>("/mermas", datos),
+  mermas: () => pedir<Merma[]>("/mermas"),
+
+  mesas: () => pedir<Mesa[]>("/mesas"),
+  crearMesa: (datos: { nombre: string; capacidad: number; zona: string }) => post<Mesa>("/mesas", datos),
+  editarMesa: (id: number, cambios: Partial<{ nombre: string; capacidad: number; zona: string; activa: boolean }>) =>
+    patch<Mesa>(`/mesas/${id}`, cambios),
+  abrirMesa: (id: number, comensales: number) => post<Cuenta>(`/mesas/${id}/abrir`, { comensales }),
+  cuenta: (id: number) => pedir<Cuenta>(`/cuentas/${id}`),
+  pedirCuenta: (id: number) => post<Cuenta>(`/cuentas/${id}/pedir`),
+  dividir: (id: number, forma: { partes: number } | { item_ids: number[] }) =>
+    post<{ saldo: string; montos: string[] }>(`/cuentas/${id}/division`, forma),
+  cobrarCuenta: (id: number, metodo: MetodoPago, monto: string, referencia?: string) =>
+    post<{ cuenta: Cuenta; vuelto: string }>(`/cuentas/${id}/pagos`, { metodo, monto, referencia: referencia || null }),
+  cerrarCuenta: (id: number) => post<Cuenta>(`/cuentas/${id}/cerrar`),
+};
+
+export const reportes = {
+  cocina: (desde?: string, hasta?: string) => pedir<ReporteCocina>(`/admin/reportes/cocina?${query({ desde, hasta })}`),
+  foodCost: (desde?: string, hasta?: string) => pedir<FoodCost>(`/admin/reportes/food-cost?${query({ desde, hasta })}`),
+  menu: (desde?: string, hasta?: string) => pedir<IngenieriaMenu>(`/admin/reportes/menu?${query({ desde, hasta })}`),
 };

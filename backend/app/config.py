@@ -15,8 +15,13 @@ class Settings(BaseSettings):
     seed_demo: bool = True
     zona_horaria: str = "America/Argentina/Mendoza"
     bcrypt_rounds: int = 12  # los tests usan menos para correr rápido
+    # Minutos desde que un pedido entra a cocina para marcarlo en amarillo y en rojo
+    cocina_amarillo_min: int = 10
+    cocina_rojo_min: int = 20
 
     def validar(self) -> None:
+        if not 0 < self.cocina_amarillo_min < self.cocina_rojo_min:
+            raise RuntimeError("COCINA_AMARILLO_MIN tiene que ser mayor que 0 y menor que COCINA_ROJO_MIN")
         if self.entorno != "produccion":
             return
         if self.jwt_secret == CLAVE_JWT_DE_EJEMPLO or len(self.jwt_secret) < 32:

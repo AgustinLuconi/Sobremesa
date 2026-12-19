@@ -83,3 +83,22 @@ export function hoyIso(desplazamientoDias = 0) {
 }
 
 export const primerDiaDelMes = () => `${hoyIso().slice(0, 8)}01`;
+
+export const NOMBRE_MOTIVO_MERMA = {
+  VENCIMIENTO: "Vencimiento",
+  ROTURA: "Rotura o caída",
+  PREPARACION: "Error de preparación",
+  DEVOLUCION: "Devolución del cliente",
+  OTRO: "Otro",
+} as const;
+
+/** "12,5 min" o "1 h 5 min" */
+export function minutos(valor: number | null | undefined) {
+  if (valor === null || valor === undefined) return "—";
+  if (valor < 60) return `${valor.toLocaleString("es-AR", { maximumFractionDigits: 1 })} min`;
+  return `${Math.floor(valor / 60)} h ${Math.round(valor % 60)} min`;
+}
+
+/** Minutos enteros desde un momento hasta ahora */
+export const minutosDesde = (iso: string, ahora = Date.now()) =>
+  Math.max(0, Math.floor((ahora - new Date(fechaUtc(iso)).getTime()) / 60000));

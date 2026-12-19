@@ -2,16 +2,22 @@ import { useState } from "react";
 import { Layout } from "../../components/Layout";
 import { Boton } from "../../components/ui";
 import { useTiempoReal } from "../../hooks/useTiempoReal";
+import { CajaAdmin } from "./CajaAdmin";
 import { ComprasAdmin } from "./ComprasAdmin";
 import { GastosAdmin } from "./GastosAdmin";
 import { InsumosAdmin } from "./InsumosAdmin";
 import { MenuAdmin } from "./MenuAdmin";
+import { MesasAdmin } from "./MesasAdmin";
 import { ProveedoresAdmin } from "./ProveedoresAdmin";
+import { ReportesAdmin } from "./ReportesAdmin";
 import { ResumenAdmin } from "./ResumenAdmin";
 import { UsuariosAdmin } from "./UsuariosAdmin";
 
 const VISTAS = {
   resumen: "Resumen",
+  reportes: "Reportes",
+  caja: "Caja",
+  mesas: "Mesas",
   insumos: "Stock",
   compras: "Compras",
   proveedores: "Proveedores",
@@ -37,6 +43,9 @@ export function Admin() {
         ))}
       </nav>
       {vista === "resumen" && <ResumenAdmin irA={setVista} />}
+      {vista === "reportes" && <ReportesAdmin />}
+      {vista === "caja" && <CajaAdmin />}
+      {vista === "mesas" && <MesasAdmin />}
       {vista === "insumos" && <InsumosAdmin />}
       {vista === "compras" && <ComprasAdmin />}
       {vista === "proveedores" && <ProveedoresAdmin />}

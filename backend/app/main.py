@@ -6,7 +6,7 @@ from sqlmodel import Session
 
 from app.config import settings
 from app.database import engine, init_db
-from app.routers import admin, auth, menu, pedidos, ws
+from app.routers import admin, auth, menu, operacion, pedidos, reportes, ws
 from app.seed import cargar_demo
 
 
@@ -37,7 +37,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for router in (auth.router, menu.router, pedidos.router, admin.router, ws.router):
+for router in (auth.router, menu.router, pedidos.router, admin.router, reportes.router, operacion.router, ws.router):
     app.include_router(router, prefix="/api")
 
 

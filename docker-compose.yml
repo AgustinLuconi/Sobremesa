@@ -1,12 +1,13 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: restaurante
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurante}
       POSTGRES_DB: restaurante
     volumes:
-      - datos_db:/var/lib/postgresql/data
+      # Desde la 18 la imagen guarda los datos en /var/lib/postgresql/18/docker
+      - datos_db:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U restaurante"]
       interval: 5s
@@ -20,6 +21,8 @@ services:
       CORS_ORIGINS: http://localhost:8080
       SEED_DEMO: ${SEED_DEMO:-true}
       ENTORNO: ${ENTORNO:-desarrollo}
+      COCINA_AMARILLO_MIN: ${COCINA_AMARILLO_MIN:-10}
+      COCINA_ROJO_MIN: ${COCINA_ROJO_MIN:-20}
     depends_on:
       db:
         condition: service_healthy

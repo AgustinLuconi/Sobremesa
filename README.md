@@ -7,7 +7,9 @@ App web para manejar los pedidos de un restaurante de punta a punta, con tres pa
 - **Cocina:** ve lo que tiene que hacer, lo marca en preparación y lo devuelve a recepción cuando está listo.
 - **Admin:** maneja la parte administrativa: proveedores, stock de insumos, recetas, compras, gastos, usuarios, menú y un resumen de ventas y resultados.
 
-**Stack:** FastAPI + SQLModel + PostgreSQL atrás, React + TypeScript + Tailwind adelante, WebSockets para el tiempo real y Docker Compose para levantar todo.
+También trae lo que usan los restaurantes profesionales para controlar la operación: semáforo de tiempos en cocina, caja con cierre de turno, mesas con cuenta abierta, costo real contra teórico con registro de mermas e ingeniería de menú.
+
+**Stack:** FastAPI + SQLModel + PostgreSQL 18 atrás, React + TypeScript + Tailwind adelante, WebSockets para el tiempo real y Docker Compose para levantar todo.
 
 ## Cómo levantarlo
 
@@ -31,9 +33,30 @@ En la pantalla de ingreso hay un botón por cada uno. Para ver el tiempo real, a
 
 La documentación de la API (Swagger) queda en http://localhost:8080/api/docs.
 
+#### Si venías usando PostgreSQL 16
+
+La base ahora corre en PostgreSQL 18. Un volumen con datos de la 16 no arranca en la 18 (cambia el formato de los datos y también la carpeta donde la imagen los guarda). Si los datos que tenés son de prueba, lo más simple es borrar el volumen y empezar de cero:
+
+```bash
+docker compose down -v   # borra el volumen con los datos de la 16
+docker compose up --build
+```
+
+Si tenés datos que querés conservar, sacá un respaldo con la versión vieja antes de actualizar y cargalo en la nueva:
+
+```bash
+# con el docker-compose.yml anterior (postgres:16) todavía levantado
+docker compose exec db pg_dump -U restaurante restaurante > respaldo.sql
+docker compose down -v
+# ya con postgres:18
+docker compose up -d db
+docker compose exec -T db psql -U restaurante restaurante < respaldo.sql
+docker compose up --build
+```
+
 ### En desarrollo, sin Docker
 
-Necesitás Python 3.12+, Node 20+ y un PostgreSQL corriendo.
+Necesitás Python 3.12+, Node 20+ y un PostgreSQL 18 corriendo.
 
 ```bash
 # Backend
@@ -60,9 +83,9 @@ pytest                                         # usa SQLite en memoria, rápido
 TEST_DATABASE_URL=postgresql+psycopg://usuario:clave@localhost:5432/restaurante_test pytest
 ```
 
-Cubren login y límite de intentos, menú, la máquina de estados, permisos por rol, cobros (vuelto, pagos parciales, devoluciones), todo el panel de admin (proveedores, stock, recetas, compras, gastos, resumen y usuarios) y que cada pantalla reciba por WebSocket lo que le corresponde.
+Cubren login y límite de intentos, menú, la máquina de estados, permisos por rol, cobros (vuelto, pagos parciales, devoluciones), todo el panel de admin (proveedores, stock, recetas, compras, gastos, resumen y usuarios), tiempos de cocina, caja y arqueo, mermas y costo real, mesas con división de cuenta, ingeniería de menú y que cada pantalla reciba por WebSocket lo que le corresponde.
 
-GitHub Actions corre los tests con SQLite y con PostgreSQL, y compila el front, en cada push a `main` y en cada pull request.
+GitHub Actions corre los tests con SQLite y con PostgreSQL 18, y compila el front, en cada push a `main` y en cada pull request.
 
 ## Cómo funciona
 
@@ -79,7 +102,7 @@ PENDIENTE ───────────▶ CONFIRMADO ──────▶ 
 - El cliente hace el pedido y queda **PENDIENTE** hasta que recepción lo acepta.
 - Cuando recepción toma un pedido en el mostrador, sale directo como **CONFIRMADO** hacia cocina.
 - Cocina lo pasa a **EN_PREPARACION** y después a **LISTO**, y ahí vuelve a recepción.
-- Recepción lo **ENTREGA**, pero solo si ya está pagado.
+- Recepción lo **ENTREGA**, pero solo si ya está pagado. Los pedidos de una mesa con cuenta abierta son la excepción: se comen primero y se pagan al final con la cuenta.
 - Cada cambio queda guardado en el historial del pedido con quién lo hizo y cuándo.
 - Las reglas están en `backend/app/services/estados.py`: qué cambios se pueden hacer y qué rol puede hacer cada uno.
 
@@ -97,6 +120,16 @@ Recepción registra los cobros: efectivo, débito, crédito, transferencia o Mer
 
 El admin también puede hacer todo lo que hace recepción con los pedidos y el menú.
 
+### Operación del día
+
+- **Tiempos de cocina:** cada pedido en la pantalla de cocina muestra cuántos minutos lleva desde que entró y se pinta de amarillo a los 10 minutos y de rojo a los 20. Los umbrales se cambian con `COCINA_AMARILLO_MIN` y `COCINA_ROJO_MIN`. En Admin → Reportes hay un reporte con el promedio de espera, de preparación y total, cuántos pasaron a amarillo o rojo, los horarios y platos que más demoran y los pedidos más lentos.
+- **Caja y cierre de turno:** recepción abre la caja con el fondo de cambio, anota retiros (por ejemplo, un pago al verdulero) e ingresos de cambio, y al cerrar carga el efectivo contado. El sistema calcula cuánto tenía que haber (fondo + cobros en efectivo + ingresos − retiros) y muestra si sobra o falta. El admin ve el historial de turnos. Cobrar con la caja cerrada se permite, pero recepción ve un aviso para abrirla.
+- **Mesas:** el admin carga las mesas por zona. Recepción abre una mesa con la cantidad de personas, y cada pedido que se hace para esa mesa (desde recepción o desde la app del cliente) se suma a su cuenta. La cuenta se puede dividir en partes iguales o por lo que consumió cada uno, se cobra en uno o varios pagos con distintos medios, y la mesa se cierra cuando todo está entregado y cobrado.
+- **Costo real contra teórico y mermas:** cocina y el admin registran lo que se tira con su motivo (vencimiento, rotura, error de preparación, devolución). El reporte compara lo que dicen las recetas de lo vendido contra lo que realmente bajó el stock (pedidos, mermas y ajustes de inventario), insumo por insumo, con el food cost en % de las ventas.
+- **Ingeniería de menú:** clasifica cada plato según cuánto se vende y cuánto deja (método de Kasavana y Smith): estrella, caballo (se vende pero deja poco), enigma (deja pero se vende poco) y perro, con una sugerencia para cada uno.
+
+> Estas funciones solo agregan tablas nuevas, así que en una base que ya existía se crean solas al arrancar el backend, sin tocar los datos que ya había.
+
 ### Tiempo real
 
 Cada pantalla abre un WebSocket en `/api/ws?token=...`. Cuando un pedido cambia, el backend avisa:
@@ -105,7 +138,7 @@ Cada pantalla abre un WebSocket en `/api/ws?token=...`. Cuando un pedido cambia,
 - a cocina, si el pedido pasa por su pantalla;
 - al cliente, solo si el pedido es suyo.
 
-El admin además recibe los avisos de stock, compras, gastos, proveedores y usuarios, así el resumen y las tablas se actualizan solos sin consultar cada tantos segundos. Si se desactiva a un usuario, se corta su conexión en vivo.
+Recepción y el admin reciben además los avisos de caja y mesas. El admin también recibe los de stock, compras, gastos, proveedores y usuarios, así el resumen y las tablas se actualizan solos sin consultar cada tantos segundos. Si se desactiva a un usuario, se corta su conexión en vivo.
 
 Si se corta la conexión, el front reintenta solo y recarga la lista para no perderse nada.
 
@@ -120,12 +153,16 @@ backend/
     models.py            # tablas (SQLModel)
     schemas.py           # lo que entra y sale de la API
     security.py          # JWT, bcrypt y permisos por rol
-    routers/             # auth, menú, pedidos, admin y websocket
+    routers/             # auth, menú, pedidos, admin, reportes, operación (caja, mesas, mermas) y websocket
     services/
       estados.py         # máquina de estados
       pedidos.py         # reglas del negocio: crear, cambiar estado, cobrar
       tiempo_real.py     # a quién avisar por WebSocket
       admin.py           # stock, compras y resumen
+      cocina.py          # tiempos de cocina
+      caja.py            # turnos de caja y arqueo
+      mesas.py           # mesas, cuentas, división y cobro
+      costos.py          # mermas, costo real contra teórico e ingeniería de menú
       intentos.py        # límite de intentos de login
     seed.py              # menú y usuarios de ejemplo
     cli.py               # crear empleados

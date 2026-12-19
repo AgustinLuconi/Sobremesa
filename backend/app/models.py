@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
+from typing import Optional
 
 from sqlalchemy import Column, DateTime, Numeric
 from sqlmodel import Field, Relationship, SQLModel
@@ -114,6 +115,8 @@ class Pedido(SQLModel, table=True):
     historial: list["CambioEstado"] = Relationship(
         back_populates="pedido", sa_relationship_kwargs={"lazy": "selectin", "order_by": "CambioEstado.id"}
     )
+    # Si el pedido es de una mesa con cuenta abierta (no agrega columnas: usa la tabla cuenta_pedidos)
+    en_cuenta: Optional["CuentaPedido"] = Relationship(sa_relationship_kwargs={"lazy": "selectin", "uselist": False})
 
 
 class ItemPedido(SQLModel, table=True):
@@ -277,3 +280,100 @@ class RecetaItem(SQLModel, table=True):
     producto_id: int = Field(foreign_key="productos.id", primary_key=True)
     insumo_id: int = Field(foreign_key="insumos.id", primary_key=True)
     cantidad: Decimal = Field(sa_column=cantidad())
+
+
+# --- Caja y turnos ---
+class TipoMovimientoCaja(str, Enum):
+    RETIRO = "RETIRO"    # se saca plata del cajón (pago a un proveedor, depósito, etc.)
+    INGRESO = "INGRESO"  # se agrega cambio al cajón
+
+
+class TurnoCaja(SQLModel, table=True):
+    """Un turno de caja: se abre con un fondo de cambio y se cierra contando el efectivo."""
+
+    __tablename__ = "turnos_caja"
+
+    id: int | None = Field(default=None, primary_key=True)
+    fondo_inicial: Decimal = Field(sa_column=dinero())
+    abierta_por_id: int = Field(foreign_key="usuarios.id")
+    abierta_en: datetime = Field(default_factory=ahora, index=True, sa_type=CON_ZONA)
+    cerrada_por_id: int | None = Field(default=None, foreign_key="usuarios.id")
+    cerrada_en: datetime | None = Field(default=None, sa_type=CON_ZONA)
+    # Se guardan al cerrar, para que el cierre no cambie aunque después se toquen pagos
+    efectivo_esperado: Decimal | None = Field(default=None, sa_column=Column(Numeric(12, 2), nullable=True))
+    efectivo_contado: Decimal | None = Field(default=None, sa_column=Column(Numeric(12, 2), nullable=True))
+    notas: str = Field(default="", max_length=500)
+
+
+class MovimientoCaja(SQLModel, table=True):
+    __tablename__ = "movimientos_caja"
+
+    id: int | None = Field(default=None, primary_key=True)
+    turno_id: int = Field(foreign_key="turnos_caja.id", index=True)
+    tipo: TipoMovimientoCaja
+    monto: Decimal = Field(sa_column=dinero())
+    motivo: str = Field(max_length=200)
+    usuario_id: int = Field(foreign_key="usuarios.id")
+    creado_en: datetime = Field(default_factory=ahora, sa_type=CON_ZONA)
+
+
+# --- Mermas ---
+class MotivoMerma(str, Enum):
+    VENCIMIENTO = "VENCIMIENTO"
+    ROTURA = "ROTURA"              # se cayó, se rompió
+    PREPARACION = "PREPARACION"    # se quemó o salió mal
+    DEVOLUCION = "DEVOLUCION"      # el cliente lo devolvió
+    OTRO = "OTRO"
+
+
+class Merma(SQLModel, table=True):
+    """Insumo que se tiró. Descuenta del stock y suma al costo real."""
+
+    __tablename__ = "mermas"
+
+    id: int | None = Field(default=None, primary_key=True)
+    insumo_id: int = Field(foreign_key="insumos.id", index=True)
+    cantidad: Decimal = Field(sa_column=cantidad())
+    motivo: MotivoMerma
+    detalle: str = Field(default="", max_length=200)
+    costo: Decimal = Field(sa_column=dinero())  # cantidad × costo del insumo en ese momento
+    usuario_id: int = Field(foreign_key="usuarios.id")
+    creado_en: datetime = Field(default_factory=ahora, index=True, sa_type=CON_ZONA)
+
+
+# --- Mesas y cuentas ---
+class EstadoCuenta(str, Enum):
+    ABIERTA = "ABIERTA"
+    POR_COBRAR = "POR_COBRAR"  # la mesa pidió la cuenta
+    CERRADA = "CERRADA"
+
+
+class Mesa(SQLModel, table=True):
+    __tablename__ = "mesas"
+
+    id: int | None = Field(default=None, primary_key=True)
+    nombre: str = Field(max_length=20, unique=True)  # "1", "12", "Terraza 3"
+    capacidad: int = Field(default=4, ge=1)
+    zona: str = Field(default="Salón", max_length=40)
+    activa: bool = True
+
+
+class Cuenta(SQLModel, table=True):
+    """Lo que consume una mesa desde que se sientan hasta que pagan. Puede tener varios pedidos."""
+
+    __tablename__ = "cuentas"
+
+    id: int | None = Field(default=None, primary_key=True)
+    mesa_id: int = Field(foreign_key="mesas.id", index=True)
+    estado: EstadoCuenta = Field(default=EstadoCuenta.ABIERTA, index=True)
+    comensales: int = Field(default=1, ge=1)
+    abierta_por_id: int | None = Field(default=None, foreign_key="usuarios.id")
+    abierta_en: datetime = Field(default_factory=ahora, sa_type=CON_ZONA)
+    cerrada_en: datetime | None = Field(default=None, sa_type=CON_ZONA)
+
+
+class CuentaPedido(SQLModel, table=True):
+    __tablename__ = "cuenta_pedidos"
+
+    cuenta_id: int = Field(foreign_key="cuentas.id", index=True)
+    pedido_id: int = Field(foreign_key="pedidos.id", primary_key=True)  # un pedido va a una sola cuenta

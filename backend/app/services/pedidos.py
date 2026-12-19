@@ -4,6 +4,10 @@ from sqlmodel import Session, select
 
 from app.models import (
     CambioEstado,
+    Cuenta,
+    CuentaPedido,
+    EstadoCuenta,
+    Mesa,
     Insumo,
     MovimientoStock,
     RecetaItem,
@@ -15,6 +19,7 @@ from app.models import (
     Pedido,
     Producto,
     Rol,
+    TipoPedido,
     Usuario,
     ahora,
 )
@@ -45,7 +50,8 @@ def a_leer(pedido: Pedido) -> PedidoLeer:
     saldo = max(pedido.total - pagado, CERO)
     datos = PedidoLeer.model_validate(
         {**pedido.model_dump(), "items": pedido.items, "pagos": pedido.pagos,
-         "historial": pedido.historial, "pagado": pagado, "saldo": saldo}
+         "historial": pedido.historial, "pagado": pagado, "saldo": saldo,
+         "cuenta_id": pedido.en_cuenta.cuenta_id if pedido.en_cuenta else None}
     )
     return datos
 
@@ -62,7 +68,36 @@ def obtener_para_actualizar(session: Session, pedido_id: int) -> Pedido:
     return pedido
 
 
+def en_cuenta(session: Session, pedido_id: int) -> bool:
+    return session.get(CuentaPedido, pedido_id) is not None
+
+
+def _mesa_para_pedido(session: Session, mesa_id: int) -> Mesa:
+    mesa = session.get(Mesa, mesa_id)
+    if mesa is None:
+        raise ErrorNegocio("La mesa no existe", 422)
+    if not mesa.activa:
+        raise ErrorNegocio(f"La mesa {mesa.nombre} está fuera de servicio")
+    return mesa
+
+
+def _sumar_a_cuenta(session: Session, mesa: Mesa, pedido: Pedido, usuario: Usuario) -> None:
+    """El pedido va a la cuenta abierta de la mesa; si la mesa está libre, se abre una."""
+    cuenta = session.exec(
+        select(Cuenta).where(Cuenta.mesa_id == mesa.id, Cuenta.estado != EstadoCuenta.CERRADA).with_for_update()
+    ).first()
+    if cuenta is None:
+        cuenta = Cuenta(mesa_id=mesa.id, abierta_por_id=usuario.id)
+        session.add(cuenta)
+        session.flush()
+    elif cuenta.estado == EstadoCuenta.POR_COBRAR:
+        cuenta.estado = EstadoCuenta.ABIERTA  # pidieron algo más después de pedir la cuenta
+        session.add(cuenta)
+    session.add(CuentaPedido(cuenta_id=cuenta.id, pedido_id=pedido.id))
+
+
 def crear_pedido(session: Session, datos: PedidoCrear, usuario: Usuario) -> Pedido:
+    mesa = _mesa_para_pedido(session, datos.mesa_id) if datos.mesa_id is not None else None
     ids = {item.producto_id for item in datos.items}
     productos = {p.id: p for p in session.exec(select(Producto).where(Producto.id.in_(ids))).all()}
 
@@ -98,8 +133,8 @@ def crear_pedido(session: Session, datos: PedidoCrear, usuario: Usuario) -> Pedi
     pedido = Pedido(
         cliente_id=cliente_id,
         nombre_cliente=nombre_cliente,
-        tipo=datos.tipo,
-        mesa=datos.mesa,
+        tipo=TipoPedido.MESA if mesa else datos.tipo,
+        mesa=mesa.nombre if mesa else datos.mesa,
         notas=datos.notas,
         estado=estado_inicial,
         total=total,
@@ -109,6 +144,8 @@ def crear_pedido(session: Session, datos: PedidoCrear, usuario: Usuario) -> Pedi
     session.add(pedido)
     session.flush()
     session.add(CambioEstado(pedido_id=pedido.id, desde=None, hacia=estado_inicial, usuario_id=usuario.id))
+    if mesa:
+        _sumar_a_cuenta(session, mesa, pedido, usuario)
     session.commit()
     session.refresh(pedido)
     return pedido
@@ -148,7 +185,8 @@ def cambiar_estado(
 
     validar_transicion(anterior, nuevo, usuario.rol)
 
-    if nuevo == EstadoPedido.ENTREGADO and total_pagado(pedido) < pedido.total:
+    if nuevo == EstadoPedido.ENTREGADO and total_pagado(pedido) < pedido.total and not en_cuenta(session, pedido.id):
+        # Los pedidos de una mesa con cuenta abierta se cobran al final, cuando la mesa pide la cuenta
         raise ErrorNegocio("Antes de entregar el pedido hay que cobrarlo")
 
     if nuevo == EstadoPedido.CANCELADO:
