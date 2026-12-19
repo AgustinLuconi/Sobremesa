@@ -45,6 +45,7 @@ def test_mesa_con_varios_pedidos_division_y_cierre(client, headers, productos, m
     primero = pedir_en_mesa(client, headers, productos, mesa["id"], cantidad=2)   # 17000
     segundo = pedir_en_mesa(client, headers, productos, mesa["id"], producto="Papas")  # 4500
     assert primero["tipo"] == "MESA" and primero["mesa"] == "5"
+    assert primero["cuenta_id"] == cuenta_id
 
     m = estado_mesa(client, headers, mesa["id"])
     assert m["estado"] == "OCUPADA" and m["cuenta_id"] == cuenta_id and m["comensales"] == 3
@@ -127,6 +128,7 @@ def test_mesa_inexistente_y_pedidos_sin_cuenta_se_cobran_antes(client, headers, 
     r = client.post("/api/pedidos", headers=headers["recepcion"],
                     json={"items": [{"producto_id": productos["Papas"], "cantidad": 1}], "tipo": "MESA", "mesa": "9"})
     pid = r.json()["id"]
+    assert r.json()["cuenta_id"] is None
     for estado in ("EN_PREPARACION", "LISTO"):
         client.post(f"/api/pedidos/{pid}/estado", headers=headers["cocina"], json={"estado": estado})
     assert client.post(f"/api/pedidos/{pid}/estado", headers=headers["recepcion"],

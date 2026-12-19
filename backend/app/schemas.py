@@ -148,6 +148,7 @@ class PedidoLeer(Leer):
     total: Decimal
     pagado: Decimal
     saldo: Decimal
+    cuenta_id: int | None = None  # cuenta de la mesa, si el pedido se cobra al final con la mesa
     motivo_cancelacion: str | None
     creado_en: datetime
     actualizado_en: datetime

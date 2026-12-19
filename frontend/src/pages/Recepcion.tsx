@@ -5,12 +5,14 @@ import { AdminMenu } from "../components/AdminMenu";
 import { Layout } from "../components/Layout";
 import { MenuCarrito } from "../components/MenuCarrito";
 import { ModalCobro } from "../components/ModalCobro";
+import { PanelCaja, useCaja } from "../components/PanelCaja";
+import { PanelMesas, useMesas } from "../components/PanelMesas";
 import { TarjetaPedido } from "../components/TarjetaPedido";
 import { Aviso, Boton, Columna } from "../components/ui";
 import { usePedidos } from "../hooks/usePedidos";
 import { sonar } from "../utils/formato";
 
-type Vista = "tablero" | "nuevo" | "menu" | "historial";
+type Vista = "tablero" | "nuevo" | "mesas" | "caja" | "menu" | "historial";
 
 function Historial() {
   const { pedidos } = usePedidos({ estados: ["ENTREGADO", "CANCELADO"] });
@@ -28,6 +30,10 @@ export function Recepcion() {
   const [error, setError] = useState<string | null>(null);
   const [tipo, setTipo] = useState<TipoPedido>("MOSTRADOR");
   const [mesa, setMesa] = useState("");
+  const [mesaId, setMesaId] = useState("");
+  const { datos: caja } = useCaja();
+  const { datos: mesas } = useMesas();
+  const mesasActivas = (mesas ?? []).filter((m) => m.activa);
   const [nombre, setNombre] = useState("");
   const [notas, setNotas] = useState("");
 
@@ -57,8 +63,10 @@ export function Recepcion() {
     if (motivo !== null) mover(pedido, "CANCELADO", motivo || undefined);
   };
 
+  // Los pedidos de una mesa con cuenta se cobran al final, desde la pestaña Mesas
+  const debeCobrarse = (p: Pedido) => Number(p.saldo) > 0 && p.cuenta_id === null;
   const botonCobrar = (p: Pedido) =>
-    Number(p.saldo) > 0 && (
+    debeCobrarse(p) && (
       <Boton variante="secundario" onClick={() => setCobrando(p)}>
         Cobrar
       </Boton>
@@ -76,10 +84,17 @@ export function Recepcion() {
       <div className="mb-4 flex flex-wrap gap-2">
         {pestaña("tablero", `Pedidos (${activos.length})`)}
         {pestaña("nuevo", "Tomar pedido")}
+        {pestaña("mesas", "Mesas")}
+        {pestaña("caja", caja ? "Caja" : "Caja (cerrada)")}
         {pestaña("menu", "Menú y stock")}
         {pestaña("historial", "Historial")}
       </div>
       {error && <div className="mb-4"><Aviso>{error}</Aviso></div>}
+      {vista === "tablero" && caja === null && (
+        <button className="mb-4 w-full text-left" onClick={() => setVista("caja")}>
+          <Aviso>La caja está cerrada. Tocá acá para abrirla, así los cobros en efectivo quedan en el turno.</Aviso>
+        </button>
+      )}
 
       {vista === "tablero" && (
         <div className="grid gap-4 md:grid-cols-3">
@@ -124,8 +139,8 @@ export function Recepcion() {
                     {botonCobrar(p)}
                     <Boton
                       variante="exito"
-                      disabled={Number(p.saldo) > 0}
-                      title={Number(p.saldo) > 0 ? "Primero hay que cobrarlo" : undefined}
+                      disabled={debeCobrarse(p)}
+                      title={debeCobrarse(p) ? "Primero hay que cobrarlo" : undefined}
                       onClick={() => mover(p, "ENTREGADO")}
                     >
                       Entregar
@@ -149,28 +164,56 @@ export function Recepcion() {
                 <option value="PARA_LLEVAR">Para llevar</option>
                 <option value="MESA">Mesa</option>
               </select>
-              {tipo === "MESA" && <input className={campo} placeholder="Número de mesa" value={mesa} onChange={(e) => setMesa(e.target.value)} />}
+              {tipo === "MESA" && mesasActivas.length > 0 && (
+                <select className={campo} value={mesaId} onChange={(e) => setMesaId(e.target.value)}>
+                  <option value="">Elegí la mesa</option>
+                  {mesasActivas.map((m) => (
+                    <option key={m.id} value={m.id}>Mesa {m.nombre} ({m.estado === "LIBRE" ? "libre, se abre la cuenta" : "cuenta abierta"})</option>
+                  ))}
+                </select>
+              )}
+              {tipo === "MESA" && mesasActivas.length === 0 && (
+                <input className={campo} placeholder="Número de mesa" value={mesa} onChange={(e) => setMesa(e.target.value)} />
+              )}
               <input className={campo} placeholder="Nota (opcional)" value={notas} onChange={(e) => setNotas(e.target.value)} />
             </div>
           }
           alConfirmar={async (items) => {
+            const conMesa = tipo === "MESA" && mesasActivas.length > 0;
+            if (conMesa && !mesaId) throw new Error("Elegí la mesa");
             const pedido = await api.crearPedido({
               items: items.map((i) => ({ producto_id: i.producto.id, cantidad: i.cantidad, notas: i.notas })),
               tipo,
-              mesa: tipo === "MESA" ? mesa : null,
+              mesa: tipo === "MESA" && !conMesa ? mesa : null,
+              mesa_id: conMesa ? Number(mesaId) : null,
               notas,
               nombre_cliente: nombre,
             });
             actualizar(pedido);
             setNombre("");
             setMesa("");
+            setMesaId("");
             setNotas("");
-            setVista("tablero");
-            setCobrando(pedido);
+            if (pedido.cuenta_id !== null) {
+              setVista("mesas"); // la mesa paga al final
+            } else {
+              setVista("tablero");
+              setCobrando(pedido);
+            }
           }}
         />
       )}
 
+      {vista === "mesas" && (
+        <PanelMesas
+          alPedirParaMesa={(m) => {
+            setTipo("MESA");
+            setMesaId(String(m.id));
+            setVista("nuevo");
+          }}
+        />
+      )}
+      {vista === "caja" && <PanelCaja />}
       {vista === "menu" && <AdminMenu />}
       {vista === "historial" && <Historial />}
 

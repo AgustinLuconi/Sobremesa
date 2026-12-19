@@ -9,11 +9,22 @@ interface Props {
   mostrarPrecios?: boolean;
   mostrarPago?: boolean;
   destacado?: boolean;
+  /** Semáforo de cocina: minutos desde que entró a cocina y color según la demora */
+  demora?: { minutos: number; color: "verde" | "amarillo" | "rojo" };
 }
 
-export function TarjetaPedido({ pedido, acciones, mostrarPrecios = true, mostrarPago = true, destacado }: Props) {
+const ESTILO_DEMORA = {
+  verde: { borde: "", etiqueta: "bg-emerald-100 text-emerald-800" },
+  amarillo: { borde: "ring-2 ring-amber-400 bg-amber-50", etiqueta: "bg-amber-200 text-amber-900" },
+  rojo: { borde: "ring-2 ring-red-500 bg-red-50", etiqueta: "bg-red-600 text-white" },
+};
+
+export function TarjetaPedido({ pedido, acciones, mostrarPrecios = true, mostrarPago = true, destacado, demora }: Props) {
+  const anillo = demora && demora.color !== "verde"
+    ? ESTILO_DEMORA[demora.color].borde
+    : destacado ? "ring-2 ring-orange-400" : "ring-stone-200";
   return (
-    <article className={`rounded-xl bg-white p-4 shadow-sm ring-1 ${destacado ? "ring-2 ring-orange-400" : "ring-stone-200"}`}>
+    <article className={`rounded-xl bg-white p-4 shadow-sm ring-1 ${anillo}`}>
       <header className="mb-2 flex items-start justify-between gap-2">
         <div>
           <p className="text-lg font-bold">#{pedido.id}</p>
@@ -24,6 +35,12 @@ export function TarjetaPedido({ pedido, acciones, mostrarPrecios = true, mostrar
         </div>
         <div className="flex flex-col items-end gap-1">
           <EtiquetaEstado estado={pedido.estado} />
+          {demora && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ESTILO_DEMORA[demora.color].etiqueta}`}
+              title="Minutos desde que entró a cocina">
+              ⏱ {demora.minutos} min
+            </span>
+          )}
           {mostrarPago && <EtiquetaPago estado={pedido.estado_pago} />}
         </div>
       </header>

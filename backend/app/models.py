@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
+from typing import Optional
 
 from sqlalchemy import Column, DateTime, Numeric
 from sqlmodel import Field, Relationship, SQLModel
@@ -114,6 +115,8 @@ class Pedido(SQLModel, table=True):
     historial: list["CambioEstado"] = Relationship(
         back_populates="pedido", sa_relationship_kwargs={"lazy": "selectin", "order_by": "CambioEstado.id"}
     )
+    # Si el pedido es de una mesa con cuenta abierta (no agrega columnas: usa la tabla cuenta_pedidos)
+    en_cuenta: Optional["CuentaPedido"] = Relationship(sa_relationship_kwargs={"lazy": "selectin", "uselist": False})
 
 
 class ItemPedido(SQLModel, table=True):

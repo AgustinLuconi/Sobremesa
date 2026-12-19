@@ -50,7 +50,8 @@ def a_leer(pedido: Pedido) -> PedidoLeer:
     saldo = max(pedido.total - pagado, CERO)
     datos = PedidoLeer.model_validate(
         {**pedido.model_dump(), "items": pedido.items, "pagos": pedido.pagos,
-         "historial": pedido.historial, "pagado": pagado, "saldo": saldo}
+         "historial": pedido.historial, "pagado": pagado, "saldo": saldo,
+         "cuenta_id": pedido.en_cuenta.cuenta_id if pedido.en_cuenta else None}
     )
     return datos
 
