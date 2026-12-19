@@ -27,7 +27,7 @@ Abrí http://localhost:8080. La primera vez se cargan un menú de ejemplo y tres
 
 En la pantalla de ingreso hay un botón por cada uno. Para ver el tiempo real, abrí las tres pantallas en pestañas distintas (o una en modo incógnito) y hacé un pedido.
 
-La documentación de la API (Swagger) queda en http://localhost:8080/docs si exponés el backend, o en http://localhost:8000/docs en desarrollo.
+La documentación de la API (Swagger) queda en http://localhost:8080/api/docs.
 
 ### En desarrollo, sin Docker
 
@@ -40,7 +40,7 @@ python -m venv .venv
 source .venv/bin/activate        # en Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 export DATABASE_URL=postgresql+psycopg://usuario:clave@localhost:5432/restaurante
-uvicorn app.main:app --reload    # http://localhost:8000/docs
+uvicorn app.main:app --reload    # http://localhost:8000/api/docs
 
 # Frontend (otra terminal)
 cd frontend

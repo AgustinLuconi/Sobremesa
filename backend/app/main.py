@@ -19,7 +19,14 @@ async def ciclo_de_vida(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Restaurante Pedidos", version="0.1.0", lifespan=ciclo_de_vida)
+app = FastAPI(
+    title="Restaurante Pedidos",
+    version="0.1.0",
+    lifespan=ciclo_de_vida,
+    docs_url="/api/docs",
+    redoc_url=None,
+    openapi_url="/api/openapi.json",
+)
 
 app.add_middleware(
     CORSMiddleware,
