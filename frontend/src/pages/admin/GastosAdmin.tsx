@@ -65,7 +65,7 @@ export function GastosAdmin() {
 
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label="Desde" type="date" className={`${campo} w-auto`} value={desde} onChange={(e) => setDesde(e.target.value)} />
-        <span className="text-stone-500">a</span>
+        <span className="text-stone-500 dark:text-stone-400">a</span>
         <input aria-label="Hasta" type="date" className={`${campo} w-auto`} value={hasta} onChange={(e) => setHasta(e.target.value)} />
         <span className="ml-auto font-semibold">Total {plata(total)}</span>
       </div>
@@ -78,12 +78,12 @@ export function GastosAdmin() {
             <td className="p-3">{g.descripcion}</td>
             <td className="p-3 font-medium">{plata(g.monto)}</td>
             <td className="p-3 text-right">
-              <button className="text-stone-400 hover:text-red-600" onClick={() => borrar(g.id)} title="Borrar">✕</button>
+              <button className="text-stone-400 dark:text-stone-400 hover:text-red-600 dark:hover:text-red-400" onClick={() => borrar(g.id)} title="Borrar">✕</button>
             </td>
           </tr>
         ))}
       </Tabla>
-      {!gastos.length && <p className="text-sm text-stone-500">No hay gastos en estas fechas.</p>}
+      {!gastos.length && <p className="text-sm text-stone-500 dark:text-stone-400">No hay gastos en estas fechas.</p>}
     </div>
   );
 }

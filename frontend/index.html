@@ -7,6 +7,21 @@
     <meta name="description" content="Pedidos, cocina, caja y administración del restaurante" />
     <link rel="icon" type="image/svg+xml" href="/icono.svg" />
     <title>Restaurante · Pedidos</title>
+    <!-- Aplica el modo claro/oscuro antes de pintar, para que no parpadee (la misma regla que tema/Tema.tsx) -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("tema");
+          if (t !== "claro" && t !== "oscuro") {
+            t = location.pathname.indexOf("/cocina") === 0 || matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
+          }
+          if (t === "oscuro") {
+            document.documentElement.classList.add("dark");
+            document.querySelector('meta[name="theme-color"]').setAttribute("content", "#1b1916");
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -26,7 +26,7 @@ function BotonPantallaCompleta() {
     <button
       type="button"
       onClick={() => (completa ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
-      className="hidden min-h-9 rounded-lg px-3 font-medium text-stone-300 hover:bg-white/10 sm:block"
+      className="hidden min-h-9 rounded-lg px-3 font-medium text-stone-600 hover:bg-stone-900/5 hover:text-tinta sm:block dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-stone-100"
     >
       {completa ? "Salir de pantalla completa" : "Pantalla completa"}
     </button>
@@ -92,9 +92,9 @@ export function Cocina() {
   const atrasados = [...porHacer, ...preparando].filter((p) => demora(p).color === "rojo").length;
 
   return (
-    <Layout titulo="Cocina" conectado={conectado} oscuro ancho="max-w-[1800px]" acciones={<BotonPantallaCompleta />}>
+    <Layout titulo="Cocina" conectado={conectado} ancho="max-w-[1800px]" acciones={<BotonPantallaCompleta />}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-400">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-600 dark:text-stone-400">
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-emerald-500" />Menos de {umbrales.amarillo_min} min</span>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-amber-400" />Desde {umbrales.amarillo_min} min</span>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-red-500" />Desde {umbrales.rojo_min} min</span>
@@ -107,7 +107,7 @@ export function Cocina() {
         <button
           type="button"
           onClick={() => setCargandoMerma(true)}
-          className="ml-auto min-h-10 rounded-lg px-3.5 text-sm font-semibold text-stone-100 ring-1 ring-inset ring-white/25 hover:bg-white/10"
+          className="ml-auto min-h-10 rounded-lg px-3.5 text-sm font-semibold text-tinta ring-1 ring-inset ring-stone-300 hover:bg-stone-900/5 dark:text-stone-100 dark:ring-white/25 dark:hover:bg-white/10"
         >
           Registrar merma
         </button>
@@ -117,7 +117,7 @@ export function Cocina() {
         <Cargando filas={3} texto="Cargando pedidos…" />
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-3">
-          <Columna oscuro titulo="Por hacer" cantidad={porHacer.length} vacio="No hay pedidos nuevos">
+          <Columna titulo="Por hacer" cantidad={porHacer.length} vacio="No hay pedidos nuevos">
             {porHacer.map((p) => (
               <TarjetaPedido
                 key={p.id}
@@ -133,7 +133,7 @@ export function Cocina() {
               />
             ))}
           </Columna>
-          <Columna oscuro titulo="Preparando" cantidad={preparando.length} vacio="Nada en preparación">
+          <Columna titulo="Preparando" cantidad={preparando.length} vacio="Nada en preparación">
             {preparando.map((p) => (
               <TarjetaPedido
                 key={p.id}
@@ -148,7 +148,7 @@ export function Cocina() {
               />
             ))}
           </Columna>
-          <Columna oscuro titulo="Esperando que lo retiren" cantidad={listos.length} vacio="Nada esperando">
+          <Columna titulo="Esperando que lo retiren" cantidad={listos.length} vacio="Nada esperando">
             {listos.map((p) => (
               <TarjetaPedido key={p.id} pedido={p} variante="cocina" />
             ))}

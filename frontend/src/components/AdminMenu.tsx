@@ -55,7 +55,7 @@ export function AdminMenu() {
                     onChange={(e) => setPrecios({ ...precios, [p.id]: e.target.value })}
                   />
                   {cambiado && <Boton type="submit" tamano="sm">Guardar</Boton>}
-                  {!cambiado && <span className="hidden text-stone-400 md:inline">{plata(p.precio)}</span>}
+                  {!cambiado && <span className="hidden text-stone-400 dark:text-stone-500 md:inline">{plata(p.precio)}</span>}
                 </form>
               </td>
               <td className="px-3 py-2.5">

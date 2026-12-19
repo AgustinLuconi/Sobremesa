@@ -25,7 +25,7 @@ function Ajuste({ insumo, alTerminar }: { insumo: Insumo; alTerminar: () => void
   };
 
   return (
-    <div className="space-y-2 bg-stone-50 p-3">
+    <div className="space-y-2 bg-stone-50 dark:bg-white/[0.03] p-3">
       <form onSubmit={guardar} className="flex flex-wrap items-center gap-2">
         <input aria-label="+5 o -2" className={`${campo} w-32`} type="number" step="0.001" placeholder="+5 o -2" value={cantidad} onChange={(e) => setCantidad(e.target.value)} required />
         <input className={`${campo} w-64`} value={motivo} onChange={(e) => setMotivo(e.target.value)} minLength={3} required />
@@ -38,14 +38,14 @@ function Ajuste({ insumo, alTerminar }: { insumo: Insumo; alTerminar: () => void
         <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
           {movimientos.map((m) => (
             <li key={m.id} className="flex gap-3">
-              <span className="w-28 text-stone-500">{fecha(m.creado_en)} {hora(m.creado_en)}</span>
-              <span className={`w-16 text-right font-medium ${Number(m.cantidad) < 0 ? "text-red-700" : "text-emerald-700"}`}>
+              <span className="w-28 text-stone-500 dark:text-stone-400">{fecha(m.creado_en)} {hora(m.creado_en)}</span>
+              <span className={`w-16 text-right font-medium ${Number(m.cantidad) < 0 ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"}`}>
                 {Number(m.cantidad) > 0 ? "+" : ""}{numero(m.cantidad)}
               </span>
               <span>{m.motivo}</span>
             </li>
           ))}
-          {!movimientos.length && <li className="text-stone-500">Sin movimientos</li>}
+          {!movimientos.length && <li className="text-stone-500 dark:text-stone-400">Sin movimientos</li>}
         </ul>
       )}
     </div>
@@ -126,12 +126,12 @@ export function InsumosAdmin() {
       <Tabla encabezados={["Insumo", "Stock", "Mínimo", "Último costo", "Proveedor", ""]}>
         {visibles.map((i) => (
           <Fragment key={i.id}>
-            <tr className={i.bajo_stock ? "bg-red-50" : ""}>
+            <tr className={i.bajo_stock ? "bg-red-50 dark:bg-red-400/10" : ""}>
               <td className="p-3 font-medium">
                 {i.nombre}
-                {!i.activo && <span className="ml-2 text-xs text-stone-500">(dado de baja)</span>}
+                {!i.activo && <span className="ml-2 text-xs text-stone-500 dark:text-stone-400">(dado de baja)</span>}
               </td>
-              <td className={`p-3 ${i.bajo_stock ? "font-semibold text-red-700" : ""}`}>
+              <td className={`p-3 ${i.bajo_stock ? "font-semibold text-red-700 dark:text-red-300" : ""}`}>
                 {numero(i.stock_actual)} {NOMBRE_UNIDAD[i.unidad]}
               </td>
               <td className="p-3">
@@ -164,7 +164,7 @@ export function InsumosAdmin() {
           </Fragment>
         ))}
       </Tabla>
-      {!visibles.length && <p className="text-sm text-stone-500">No hay insumos para mostrar.</p>}
+      {!visibles.length && <p className="text-sm text-stone-500 dark:text-stone-400">No hay insumos para mostrar.</p>}
     </div>
   );
 }

@@ -167,7 +167,7 @@ export function Recepcion() {
                     >
                       Entregar
                     </Boton>
-                    {debeCobrarse(p) && <p className="w-full text-xs text-stone-500">Para entregarlo, primero hay que cobrarlo.</p>}
+                    {debeCobrarse(p) && <p className="w-full text-xs text-stone-500 dark:text-stone-400">Para entregarlo, primero hay que cobrarlo.</p>}
                   </>
                 }
               />
@@ -180,7 +180,7 @@ export function Recepcion() {
         <MenuCarrito
           textoConfirmar="Mandar a cocina"
           extras={
-            <div className="space-y-3 border-t border-stone-200 pt-4">
+            <div className="space-y-3 border-t border-stone-200 dark:border-white/10 pt-4">
               <Campo etiqueta="Nombre del cliente">
                 <input className={campo} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} />
               </Campo>

@@ -37,7 +37,7 @@ export function SelectorFechas({ desde, hasta, setDesde, setHasta }: ReturnType<
       </div>
       <div className="flex items-center gap-2">
         <input type="date" aria-label="Desde" className={`${campo} w-auto`} value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} />
-        <span className="text-stone-500">a</span>
+        <span className="text-stone-500 dark:text-stone-400">a</span>
         <input type="date" aria-label="Hasta" className={`${campo} w-auto`} value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} />
       </div>
     </div>

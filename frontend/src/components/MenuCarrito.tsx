@@ -88,7 +88,7 @@ export function MenuCarrito({ extras, textoConfirmar, alConfirmar }: Props) {
             <ul className="flex min-w-max gap-2">
               {porCategoria.map((g) => (
                 <li key={g.categoria}>
-                  <a href={`#${anclaCategoria(g.categoria)}`} className="inline-flex min-h-9 items-center rounded-full bg-white px-3.5 text-sm font-medium shadow-tarjeta ring-1 ring-stone-900/[0.07] hover:ring-brasa-400">
+                  <a href={`#${anclaCategoria(g.categoria)}`} className="inline-flex min-h-9 items-center rounded-full bg-white dark:bg-carbon-800 px-3.5 text-sm font-medium shadow-tarjeta ring-1 ring-stone-900/[0.07] dark:ring-white/[0.08] hover:ring-brasa-400">
                     {g.categoria}
                   </a>
                 </li>
@@ -99,7 +99,7 @@ export function MenuCarrito({ extras, textoConfirmar, alConfirmar }: Props) {
 
         {porCategoria.map((grupo) => (
           <section key={grupo.categoria} id={anclaCategoria(grupo.categoria)} className="scroll-mt-20">
-            <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-stone-500">{grupo.categoria}</h3>
+            <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">{grupo.categoria}</h3>
             <ul className="grid gap-3 sm:grid-cols-2">
               {grupo.productos.map((p) => {
                 const enCarrito = cantidadDe(p.id);
@@ -109,19 +109,19 @@ export function MenuCarrito({ extras, textoConfirmar, alConfirmar }: Props) {
                       type="button"
                       onClick={() => agregar(p)}
                       aria-label={`Agregar ${p.nombre}, ${plata(p.precio)}${enCarrito ? `. Ya hay ${enCarrito} en el pedido` : ""}`}
-                      className={`group flex h-full w-full items-start gap-3 rounded-2xl bg-white p-4 text-left shadow-tarjeta ring-1 transition hover:ring-brasa-400 active:scale-[0.99] ${
-                        enCarrito ? "ring-brasa-400" : "ring-stone-900/[0.07]"
+                      className={`group flex h-full w-full items-start gap-3 rounded-2xl bg-white dark:bg-carbon-800 p-4 text-left shadow-tarjeta ring-1 transition hover:ring-brasa-400 active:scale-[0.99] ${
+                        enCarrito ? "ring-brasa-400" : "ring-stone-900/[0.07] dark:ring-white/[0.08]"
                       }`}
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold">{p.nombre}</span>
-                        {p.descripcion && <span className="mt-0.5 block text-sm text-stone-500">{p.descripcion}</span>}
-                        <span className="cifras mt-2 block font-bold text-brasa-700">{plata(p.precio)}</span>
+                        {p.descripcion && <span className="mt-0.5 block text-sm text-stone-500 dark:text-stone-400">{p.descripcion}</span>}
+                        <span className="cifras mt-2 block font-bold text-brasa-700 dark:text-brasa-300">{plata(p.precio)}</span>
                       </span>
                       <span
                         aria-hidden
                         className={`cifras flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
-                          enCarrito ? "bg-brasa-600 text-white" : "bg-stone-100 text-stone-600 group-hover:bg-brasa-50 group-hover:text-brasa-700"
+                          enCarrito ? "bg-brasa-600 text-white" : "bg-stone-100 dark:bg-carbon-700 text-stone-600 dark:text-stone-300 group-hover:bg-brasa-50 dark:group-hover:bg-brasa-400/10 group-hover:text-brasa-700 dark:group-hover:text-brasa-300"
                         }`}
                       >
                         {enCarrito || "+"}
@@ -139,19 +139,19 @@ export function MenuCarrito({ extras, textoConfirmar, alConfirmar }: Props) {
       <aside
         ref={resumen}
         aria-labelledby={idResumen}
-        className="h-fit scroll-mt-20 space-y-4 rounded-2xl bg-white p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07] sm:p-5 lg:sticky lg:top-20"
+        className="h-fit scroll-mt-20 space-y-4 rounded-2xl bg-white dark:bg-carbon-800 p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07] dark:ring-white/[0.08] sm:p-5 lg:sticky lg:top-20"
       >
         <h3 id={idResumen} className="flex items-baseline justify-between font-semibold">
           Tu pedido
-          {unidades > 0 && <span className="cifras text-sm font-normal text-stone-500">{unidades} {unidades === 1 ? "producto" : "productos"}</span>}
+          {unidades > 0 && <span className="cifras text-sm font-normal text-stone-500 dark:text-stone-400">{unidades} {unidades === 1 ? "producto" : "productos"}</span>}
         </h3>
         {quitados.length > 0 && (
           <Aviso tipo="alerta" alCerrar={() => setQuitados([])}>
             Se quedó sin stock y lo sacamos: {quitados.join(", ")}.
           </Aviso>
         )}
-        {carrito.length === 0 && <p className="rounded-xl bg-stone-50 px-3 py-6 text-center text-sm text-stone-500">Tocá un producto para agregarlo.</p>}
-        <ul className="divide-y divide-stone-100">
+        {carrito.length === 0 && <p className="rounded-xl bg-stone-50 dark:bg-white/[0.03] px-3 py-6 text-center text-sm text-stone-500 dark:text-stone-400">Tocá un producto para agregarlo.</p>}
+        <ul className="divide-y divide-stone-100 dark:divide-white/[0.07]">
           {carrito.map((i) => (
             <li key={i.producto.id} className="space-y-2 py-3 first:pt-0">
               <div className="cifras flex items-start justify-between gap-2 text-sm">
@@ -159,13 +159,13 @@ export function MenuCarrito({ extras, textoConfirmar, alConfirmar }: Props) {
                 <span className="whitespace-nowrap font-semibold">{plata(Number(i.producto.precio) * i.cantidad)}</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="inline-flex items-center rounded-lg ring-1 ring-inset ring-stone-300">
-                  <button type="button" aria-label={`Sacar uno de ${i.producto.nombre}`} className="flex size-9 items-center justify-center rounded-l-lg text-lg hover:bg-stone-100"
+                <div className="inline-flex items-center rounded-lg ring-1 ring-inset ring-stone-300 dark:ring-carbon-600">
+                  <button type="button" aria-label={`Sacar uno de ${i.producto.nombre}`} className="flex size-9 items-center justify-center rounded-l-lg text-lg hover:bg-stone-100 dark:hover:bg-carbon-700"
                     onClick={() => cambiar(i.producto.id, { cantidad: i.cantidad - 1 })}>
                     −
                   </button>
                   <span className="cifras w-7 text-center text-sm font-semibold" aria-live="polite">{i.cantidad}</span>
-                  <button type="button" aria-label={`Sumar uno de ${i.producto.nombre}`} className="flex size-9 items-center justify-center rounded-r-lg text-lg hover:bg-stone-100"
+                  <button type="button" aria-label={`Sumar uno de ${i.producto.nombre}`} className="flex size-9 items-center justify-center rounded-r-lg text-lg hover:bg-stone-100 dark:hover:bg-carbon-700"
                     onClick={() => cambiar(i.producto.id, { cantidad: i.cantidad + 1 })}>
                     +
                   </button>
@@ -176,14 +176,14 @@ export function MenuCarrito({ extras, textoConfirmar, alConfirmar }: Props) {
                   onChange={(e) => cambiar(i.producto.id, { notas: e.target.value })}
                   placeholder="Aclaración (sin cebolla…)"
                   aria-label={`Aclaración para ${i.producto.nombre}`}
-                  className="min-h-9 min-w-0 flex-1 rounded-lg border-0 px-2.5 text-sm ring-1 ring-inset ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brasa-500 focus:outline-none"
+                  className="min-h-9 min-w-0 flex-1 rounded-lg border-0 px-2.5 text-sm ring-1 ring-inset ring-stone-300 dark:ring-carbon-600 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:ring-2 focus:ring-brasa-500 focus:outline-none"
                 />
               </div>
             </li>
           ))}
         </ul>
         {extras}
-        <div className="cifras flex items-center justify-between border-t border-stone-200 pt-3 text-lg font-bold">
+        <div className="cifras flex items-center justify-between border-t border-stone-200 dark:border-white/10 pt-3 text-lg font-bold">
           <span>Total</span>
           <span>{plata(total)}</span>
         </div>
@@ -195,7 +195,7 @@ export function MenuCarrito({ extras, textoConfirmar, alConfirmar }: Props) {
 
       {/* En celular el resumen queda abajo de todo el menú: esta barra lo deja siempre a mano */}
       {carrito.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-900/10 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-900/10 dark:border-white/10 bg-white/95 dark:bg-carbon-800/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
           <Boton tamano="lg" className="w-full justify-between" onClick={() => resumen.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
             <span>Ver pedido · {unidades}</span>
             <span className="cifras">{plata(total)}</span>

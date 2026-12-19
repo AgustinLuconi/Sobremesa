@@ -47,10 +47,10 @@ export function ResumenAdmin({ irA }: { irA: (vista: "insumos" | "compras") => v
                 {r.mas_vendidos.map((p) => (
                   <li key={p.nombre} className="flex justify-between">
                     <span>{p.cantidad}× {p.nombre}</span>
-                    <span className="text-stone-600">{plata(p.total)}</span>
+                    <span className="text-stone-600 dark:text-stone-300">{plata(p.total)}</span>
                   </li>
                 ))}
-                {!r.mas_vendidos.length && <li className="text-stone-500">Sin ventas entregadas en el período</li>}
+                {!r.mas_vendidos.length && <li className="text-stone-500 dark:text-stone-400">Sin ventas entregadas en el período</li>}
               </ol>
             </Tarjeta>
             <Tarjeta titulo="Ingresos por medio de pago">
@@ -61,7 +61,7 @@ export function ResumenAdmin({ irA }: { irA: (vista: "insumos" | "compras") => v
                     <span>{plata(m.monto)}</span>
                   </li>
                 ))}
-                {!r.ingresos_por_metodo.length && <li className="text-stone-500">Sin cobros en el período</li>}
+                {!r.ingresos_por_metodo.length && <li className="text-stone-500 dark:text-stone-400">Sin cobros en el período</li>}
               </ul>
             </Tarjeta>
             <Tarjeta titulo="Gastos por categoría">
@@ -72,9 +72,9 @@ export function ResumenAdmin({ irA }: { irA: (vista: "insumos" | "compras") => v
                     <span>{plata(g.monto)}</span>
                   </li>
                 ))}
-                {!r.gastos_por_categoria.length && <li className="text-stone-500">Sin gastos en el período</li>}
-                <li className="flex justify-between border-t border-stone-200 pt-1">
-                  <button type="button" className="font-medium text-brasa-700 underline underline-offset-2" onClick={() => irA("compras")}>Compras recibidas</button>
+                {!r.gastos_por_categoria.length && <li className="text-stone-500 dark:text-stone-400">Sin gastos en el período</li>}
+                <li className="flex justify-between border-t border-stone-200 dark:border-white/10 pt-1">
+                  <button type="button" className="font-medium text-brasa-700 dark:text-brasa-300 underline underline-offset-2" onClick={() => irA("compras")}>Compras recibidas</button>
                   <span>{plata(r.compras)}</span>
                 </li>
               </ul>

@@ -76,7 +76,7 @@ export function UsuariosAdmin() {
 
       <Tabla encabezados={["Nombre", "Email", "Rol", "Alta", ""]}>
         {visibles.map((u) => (
-          <tr key={u.id} className={u.activo ? "" : "text-stone-400"}>
+          <tr key={u.id} className={u.activo ? "" : "text-stone-400 dark:text-stone-500"}>
             <td className="p-3 font-medium">{u.nombre}{u.id === yo?.id && " (vos)"}</td>
             <td className="p-3">{u.email}</td>
             <td className="p-3">

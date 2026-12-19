@@ -10,9 +10,9 @@ type Fila = { insumo_id: string; cantidad: string; costo_unitario: string };
 const FILA_VACIA: Fila = { insumo_id: "", cantidad: "", costo_unitario: "" };
 
 const ESTILO_ESTADO: Record<EstadoCompra, string> = {
-  PEDIDA: "bg-amber-100 text-amber-800",
-  RECIBIDA: "bg-emerald-100 text-emerald-800",
-  ANULADA: "bg-stone-200 text-stone-600",
+  PEDIDA: "bg-amber-100 dark:bg-amber-400/15 text-amber-800 dark:text-amber-200",
+  RECIBIDA: "bg-emerald-100 dark:bg-emerald-400/15 text-emerald-800 dark:text-emerald-200",
+  ANULADA: "bg-stone-200 dark:bg-carbon-700 text-stone-600 dark:text-stone-300",
 };
 
 export function ComprasAdmin() {
@@ -102,7 +102,7 @@ export function ComprasAdmin() {
                 </select>
                 <input className={campo} type="number" min="0.001" step="0.001" placeholder={`Cant. ${insumo ? NOMBRE_UNIDAD[insumo.unidad] : ""}`} value={f.cantidad} onChange={(e) => cambiarFila(i, { cantidad: e.target.value })} />
                 <input aria-label="Costo unitario" className={campo} type="number" min="0" step="0.01" placeholder="Costo unitario" value={f.costo_unitario} onChange={(e) => cambiarFila(i, { costo_unitario: e.target.value })} />
-                <button type="button" className="px-2 text-stone-400 hover:text-red-600" onClick={() => setFilas(filas.length > 1 ? filas.filter((_, j) => j !== i) : [{ ...FILA_VACIA }])}>✕</button>
+                <button type="button" className="px-2 text-stone-400 dark:text-stone-400 hover:text-red-600 dark:hover:text-red-400" onClick={() => setFilas(filas.length > 1 ? filas.filter((_, j) => j !== i) : [{ ...FILA_VACIA }])}>✕</button>
               </div>
             );
           })}
@@ -125,18 +125,18 @@ export function ComprasAdmin() {
 
       <div className="grid gap-3 md:grid-cols-2">
         {visibles.map((c) => (
-          <article key={c.id} className="rounded-2xl bg-white p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07]">
+          <article key={c.id} className="rounded-2xl bg-white dark:bg-carbon-800 p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07] dark:ring-white/[0.08]">
             <header className="mb-2 flex items-start justify-between gap-2">
               <div>
                 <p className="font-bold">Compra #{c.id} · {nombreProveedor(c.proveedor_id)}</p>
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-stone-500 dark:text-stone-400">
                   {fecha(c.creado_en)}{c.numero_factura && ` · Factura ${c.numero_factura}`}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-1">
                 <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ESTILO_ESTADO[c.estado]}`}>{c.estado.toLowerCase()}</span>
                 {c.estado !== "ANULADA" && (
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.pagada ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-orange-800"}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.pagada ? "bg-emerald-100 dark:bg-emerald-400/15 text-emerald-800 dark:text-emerald-200" : "bg-orange-100 dark:bg-orange-400/15 text-orange-800 dark:text-orange-200"}`}>
                     {c.pagada ? `pagada ${c.fecha_pago ? fecha(c.fecha_pago) : ""}` : "sin pagar"}
                   </span>
                 )}
@@ -146,7 +146,7 @@ export function ComprasAdmin() {
               {c.items.map((i) => (
                 <li key={i.id} className="flex justify-between">
                   <span>{numero(i.cantidad)} × {i.nombre_insumo}</span>
-                  <span className="text-stone-600">{plata(Number(i.cantidad) * Number(i.costo_unitario))}</span>
+                  <span className="text-stone-600 dark:text-stone-300">{plata(Number(i.cantidad) * Number(i.costo_unitario))}</span>
                 </li>
               ))}
             </ul>
@@ -165,7 +165,7 @@ export function ComprasAdmin() {
           </article>
         ))}
       </div>
-      {!visibles.length && <p className="text-sm text-stone-500">No hay compras para mostrar.</p>}
+      {!visibles.length && <p className="text-sm text-stone-500 dark:text-stone-400">No hay compras para mostrar.</p>}
     </div>
   );
 }
