@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, tokenGuardado } from "../api/cliente";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, EVENTO_SESION_VENCIDA, tokenGuardado } from "../api/cliente";
 import type { Token, Usuario } from "../api/tipos";
 
 interface ValorAuth {
@@ -37,7 +37,15 @@ export function ProveedorAuth({ children }: { children: ReactNode }) {
     setUsuario(null);
   }, []);
 
-  return <Contexto.Provider value={{ usuario, cargando, entrar, salir }}>{children}</Contexto.Provider>;
+  // Si el backend rechaza el token (venció o desactivaron al usuario), se vuelve al login
+  useEffect(() => {
+    const alVencer = () => setUsuario(null);
+    window.addEventListener(EVENTO_SESION_VENCIDA, alVencer);
+    return () => window.removeEventListener(EVENTO_SESION_VENCIDA, alVencer);
+  }, []);
+
+  const valor = useMemo(() => ({ usuario, cargando, entrar, salir }), [usuario, cargando, entrar, salir]);
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
 export function useAuth() {

@@ -2,13 +2,13 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { api } from "../api/cliente";
 import { rutaInicio, useAuth } from "../auth/AuthContext";
-import { Aviso, Boton } from "../components/ui";
+import { Aviso, Boton, Campo, campo, Logo } from "../components/ui";
 
 const DEMOS = [
-  { rol: "Cliente", email: "cliente@demo.com" },
-  { rol: "Recepción", email: "recepcion@demo.com" },
-  { rol: "Cocina", email: "cocina@demo.com" },
-  { rol: "Admin", email: "admin@demo.com" },
+  { rol: "Cliente", detalle: "Pide desde el menú", email: "cliente@demo.com" },
+  { rol: "Recepción", detalle: "Acepta y cobra", email: "recepcion@demo.com" },
+  { rol: "Cocina", detalle: "Prepara pedidos", email: "cocina@demo.com" },
+  { rol: "Admin", detalle: "Stock, caja y reportes", email: "admin@demo.com" },
 ];
 
 export function Ingreso({ modo }: { modo: "login" | "registro" }) {
@@ -21,8 +21,7 @@ export function Ingreso({ modo }: { modo: "login" | "registro" }) {
 
   if (usuario) return <Navigate to={rutaInicio(usuario)} replace />;
 
-  const enviar = async (e: FormEvent, datos = { email, password }) => {
-    e.preventDefault();
+  const ingresar = async (datos = { email, password }) => {
     setEnviando(true);
     setError(null);
     try {
@@ -34,62 +33,81 @@ export function Ingreso({ modo }: { modo: "login" | "registro" }) {
     }
   };
 
-  const campo = "w-full rounded-lg border border-stone-300 px-3 py-2";
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    void ingresar();
+  };
+
+  const esLogin = modo === "login";
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200">
-        <div className="text-center">
-          <p className="text-4xl">🍽️</p>
-          <h1 className="text-xl font-bold">{modo === "login" ? "Ingresar" : "Crear cuenta"}</h1>
+    <main className="flex min-h-dvh items-center justify-center p-4">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Logo className="size-12" />
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">{esLogin ? "Ingresar" : "Crear cuenta"}</h1>
+            <p className="text-sm text-stone-500">{esLogin ? "Pedidos, cocina y caja del restaurante" : "Para hacer y seguir tus pedidos"}</p>
+          </div>
         </div>
-        <form onSubmit={enviar} className="space-y-3">
-          {modo === "registro" && (
-            <input className={campo} placeholder="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} required minLength={2} />
-          )}
-          <input className={campo} type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <input
-            className={campo}
-            type="password"
-            placeholder="Contraseña"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={modo === "registro" ? 8 : 1}
-          />
-          {error && <Aviso>{error}</Aviso>}
-          <Boton className="w-full" disabled={enviando}>
-            {modo === "login" ? "Entrar" : "Registrarme"}
-          </Boton>
-        </form>
 
-        <p className="text-center text-sm text-stone-600">
-          {modo === "login" ? (
-            <>¿No tenés cuenta? <Link className="text-orange-700 underline" to="/registro">Registrate</Link></>
-          ) : (
-            <>¿Ya tenés cuenta? <Link className="text-orange-700 underline" to="/login">Ingresá</Link></>
-          )}
-        </p>
+        <div className="space-y-5 rounded-2xl bg-white p-6 shadow-tarjeta ring-1 ring-stone-900/[0.07]">
+          <form onSubmit={enviar} className="space-y-4">
+            {!esLogin && (
+              <Campo etiqueta="Nombre">
+                <input className={campo} autoComplete="name" value={nombre} onChange={(e) => setNombre(e.target.value)} required minLength={2} />
+              </Campo>
+            )}
+            <Campo etiqueta="Email">
+              <input className={campo} type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </Campo>
+            <Campo etiqueta="Contraseña" ayuda={esLogin ? undefined : "Mínimo 8 caracteres."}>
+              <input
+                className={campo}
+                type="password"
+                autoComplete={esLogin ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={esLogin ? 1 : 8}
+              />
+            </Campo>
+            {error && <Aviso>{error}</Aviso>}
+            <Boton type="submit" tamano="lg" className="w-full" disabled={enviando}>
+              {enviando ? "Ingresando…" : esLogin ? "Entrar" : "Registrarme"}
+            </Boton>
+          </form>
 
-        {modo === "login" && (
-          <div className="space-y-2 border-t pt-4">
-            <p className="text-center text-xs text-stone-500">Cuentas de prueba (contraseña demo1234)</p>
+          <p className="text-center text-sm text-stone-600">
+            {esLogin ? "¿No tenés cuenta? " : "¿Ya tenés cuenta? "}
+            <Link className="font-semibold text-brasa-700 underline-offset-2 hover:underline" to={esLogin ? "/registro" : "/login"}>
+              {esLogin ? "Registrate" : "Ingresá"}
+            </Link>
+          </p>
+        </div>
+
+        {esLogin && (
+          <section aria-labelledby="titulo-demos" className="space-y-2">
+            <h2 id="titulo-demos" className="text-center text-xs font-semibold uppercase tracking-wider text-stone-500">
+              Cuentas de prueba · contraseña demo1234
+            </h2>
             <div className="grid grid-cols-2 gap-2">
               {DEMOS.map((d) => (
-                <Boton
+                <button
                   key={d.email}
                   type="button"
-                  variante="secundario"
                   disabled={enviando}
-                  onClick={(e) => enviar(e, { email: d.email, password: "demo1234" })}
+                  onClick={() => ingresar({ email: d.email, password: "demo1234" })}
+                  className="rounded-xl bg-white px-3 py-2.5 text-left shadow-tarjeta ring-1 ring-stone-900/[0.07] transition hover:ring-brasa-400 disabled:opacity-50"
                 >
-                  {d.rol}
-                </Boton>
+                  <span className="block text-sm font-semibold">{d.rol}</span>
+                  <span className="block text-xs text-stone-500">{d.detalle}</span>
+                </button>
               ))}
             </div>
-          </div>
+          </section>
         )}
       </div>
-    </div>
+    </main>
   );
 }

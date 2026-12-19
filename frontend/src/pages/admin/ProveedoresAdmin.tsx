@@ -54,7 +54,7 @@ export function ProveedoresAdmin() {
           {input("direccion", "Dirección")}
           {input("notas", "Notas (días de entrega, etc.)")}
           <div className="flex gap-2">
-            <Boton className="flex-1">{editando ? "Guardar cambios" : "Agregar"}</Boton>
+            <Boton type="submit" className="flex-1">{editando ? "Guardar cambios" : "Agregar"}</Boton>
             {editando && <Boton type="button" variante="secundario" onClick={() => { setEditando(null); setForm(VACIO); }}>Cancelar</Boton>}
           </div>
         </form>
@@ -76,8 +76,8 @@ export function ProveedoresAdmin() {
             <td className={`p-3 font-medium ${Number(p.deuda) > 0 ? "text-orange-700" : ""}`}>{plata(p.deuda)}</td>
             <td className="p-3">
               <div className="flex justify-end gap-2">
-                <Boton variante="secundario" className="px-2 py-1" onClick={() => editar(p)}>Editar</Boton>
-                <Boton variante="secundario" className="px-2 py-1" onClick={() => admin.editarProveedor(p.id, { activo: !p.activo }).then(recargar)}>
+                <Boton variante="secundario" tamano="sm" onClick={() => editar(p)}>Editar</Boton>
+                <Boton variante="secundario" tamano="sm" onClick={() => admin.editarProveedor(p.id, { activo: !p.activo }).then(recargar)}>
                   {p.activo ? "Dar de baja" : "Reactivar"}
                 </Boton>
               </div>

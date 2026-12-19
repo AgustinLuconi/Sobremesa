@@ -3,6 +3,7 @@ import { admin } from "../../api/cliente";
 import type { CategoriaGasto } from "../../api/tipos";
 import { Aviso, Boton, campo, Tabla, Tarjeta } from "../../components/ui";
 import { useEnVivo } from "../../hooks/useEnVivo";
+import { useDialogos } from "../../components/Dialogos";
 import { fecha, hoyIso, NOMBRE_CATEGORIA_GASTO, plata, primerDiaDelMes } from "../../utils/formato";
 
 export function GastosAdmin() {
@@ -30,10 +31,16 @@ export function GastosAdmin() {
     }
   };
 
+  const { confirmar, avisar } = useDialogos();
+
   const borrar = async (id: number) => {
-    if (!confirm("¿Borrar este gasto?")) return;
-    await admin.borrarGasto(id);
-    recargar();
+    if (!(await confirmar({ titulo: "¿Borrar este gasto?", mensaje: "No se puede deshacer.", confirmar: "Borrar", peligro: true }))) return;
+    try {
+      await admin.borrarGasto(id);
+      recargar();
+    } catch (err) {
+      await avisar("No se pudo borrar el gasto", err instanceof Error ? err.message : undefined);
+    }
   };
 
   return (
@@ -44,10 +51,10 @@ export function GastosAdmin() {
           <select className={campo} value={form.categoria} onChange={(e) => setForm({ ...form, categoria: e.target.value as CategoriaGasto })}>
             {Object.entries(NOMBRE_CATEGORIA_GASTO).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
           </select>
-          <input className={`${campo} md:col-span-2`} placeholder="Descripción (ej: factura de luz)" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} required minLength={2} />
-          <input className={campo} type="number" min="0.01" step="0.01" placeholder="Monto" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} required />
-          <input className={campo} type="date" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} />
-          <Boton>Guardar</Boton>
+          <input aria-label="Descripción (ej: factura de luz)" className={`${campo} md:col-span-2`} placeholder="Descripción (ej: factura de luz)" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} required minLength={2} />
+          <input aria-label="Monto" className={campo} type="number" min="0.01" step="0.01" placeholder="Monto" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} required />
+          <input aria-label="Fecha del gasto" className={campo} type="date" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} />
+          <Boton type="submit">Guardar</Boton>
           <select className={`${campo} md:col-span-2`} value={form.proveedor_id} onChange={(e) => setForm({ ...form, proveedor_id: e.target.value })}>
             <option value="">Sin proveedor asociado</option>
             {proveedores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
@@ -57,9 +64,9 @@ export function GastosAdmin() {
       </Tarjeta>
 
       <div className="flex flex-wrap items-center gap-2">
-        <input type="date" className={`${campo} w-auto`} value={desde} onChange={(e) => setDesde(e.target.value)} />
+        <input aria-label="Desde" type="date" className={`${campo} w-auto`} value={desde} onChange={(e) => setDesde(e.target.value)} />
         <span className="text-stone-500">a</span>
-        <input type="date" className={`${campo} w-auto`} value={hasta} onChange={(e) => setHasta(e.target.value)} />
+        <input aria-label="Hasta" type="date" className={`${campo} w-auto`} value={hasta} onChange={(e) => setHasta(e.target.value)} />
         <span className="ml-auto font-semibold">Total {plata(total)}</span>
       </div>
 

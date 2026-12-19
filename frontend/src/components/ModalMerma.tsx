@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { operacion } from "../api/cliente";
 import type { InsumoSimple, MotivoMerma } from "../api/tipos";
 import { NOMBRE_MOTIVO_MERMA, NOMBRE_UNIDAD, numero } from "../utils/formato";
-import { Aviso, Boton, campo } from "./ui";
+import { Aviso, Boton, Campo, campo, Modal } from "./ui";
 
 /** Registrar un insumo que se tiró (vencido, roto, mal preparado). Lo usan cocina y admin. */
 export function ModalMerma({ alCerrar, alGuardar }: { alCerrar: () => void; alGuardar?: () => void }) {
-  const [insumos, setInsumos] = useState<InsumoSimple[]>([]);
+  const [insumos, setInsumos] = useState<InsumoSimple[] | null>(null);
   const [insumoId, setInsumoId] = useState("");
   const [cantidad, setCantidad] = useState("");
   const [motivo, setMotivo] = useState<MotivoMerma>("VENCIMIENTO");
@@ -19,11 +19,13 @@ export function ModalMerma({ alCerrar, alGuardar }: { alCerrar: () => void; alGu
     operacion.insumosMerma().then(setInsumos).catch(() => setError("No se pudieron cargar los insumos"));
   }, []);
 
-  const elegido = insumos.find((i) => String(i.id) === insumoId);
+  const elegido = insumos?.find((i) => String(i.id) === insumoId);
 
-  const guardar = async () => {
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault();
     setEnviando(true);
     setError(null);
+    setListo(null);
     try {
       const merma = await operacion.registrarMerma({ insumo_id: Number(insumoId), cantidad, motivo, detalle });
       setListo(`Quedó registrada: ${numero(merma.cantidad)} ${NOMBRE_UNIDAD[merma.unidad]} de ${merma.nombre_insumo}.`);
@@ -31,41 +33,47 @@ export function ModalMerma({ alCerrar, alGuardar }: { alCerrar: () => void; alGu
       setDetalle("");
       alGuardar?.();
       operacion.insumosMerma().then(setInsumos).catch(() => undefined);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo registrar la merma");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo registrar la merma");
     } finally {
       setEnviando(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 p-4" onClick={alCerrar}>
-      <div className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-bold">Registrar merma</h2>
-        <p className="text-sm text-stone-600">Lo que se tira se descuenta del stock y cuenta en el costo real.</p>
-        <select className={campo} value={insumoId} onChange={(e) => setInsumoId(e.target.value)}>
-          <option value="">Elegí el insumo</option>
-          {insumos.map((i) => (
-            <option key={i.id} value={i.id}>{i.nombre} (hay {numero(i.stock_actual)} {NOMBRE_UNIDAD[i.unidad]})</option>
-          ))}
-        </select>
-        <div className="flex items-center gap-2">
-          <input className={campo} type="number" min="0.001" step="0.001" placeholder="Cantidad" value={cantidad}
-            onChange={(e) => setCantidad(e.target.value)} />
-          <span className="text-sm text-stone-500">{elegido ? NOMBRE_UNIDAD[elegido.unidad] : ""}</span>
+    <Modal titulo="Registrar merma" descripcion="Lo que se tira se descuenta del stock y cuenta en el costo real." alCerrar={alCerrar}>
+      <form onSubmit={guardar} className="space-y-3">
+        <Campo etiqueta="Insumo">
+          <select className={campo} value={insumoId} onChange={(e) => setInsumoId(e.target.value)} required disabled={!insumos}>
+            <option value="">{insumos ? "Elegí el insumo" : "Cargando…"}</option>
+            {insumos?.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.nombre} (hay {numero(i.stock_actual)} {NOMBRE_UNIDAD[i.unidad]})
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <div className="grid grid-cols-2 gap-3">
+          <Campo etiqueta={`Cantidad${elegido ? ` (${NOMBRE_UNIDAD[elegido.unidad]})` : ""}`}>
+            <input className={campo} type="number" inputMode="decimal" min="0.001" step="0.001" value={cantidad}
+              onChange={(e) => setCantidad(e.target.value)} required />
+          </Campo>
+          <Campo etiqueta="Motivo">
+            <select className={campo} value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoMerma)}>
+              {Object.entries(NOMBRE_MOTIVO_MERMA).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+            </select>
+          </Campo>
         </div>
-        <select className={campo} value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoMerma)}>
-          {Object.entries(NOMBRE_MOTIVO_MERMA).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-        </select>
-        <input className={campo} placeholder="Detalle (opcional)" maxLength={200} value={detalle}
-          onChange={(e) => setDetalle(e.target.value)} />
+        <Campo etiqueta="Detalle (opcional)">
+          <input className={campo} maxLength={200} value={detalle} onChange={(e) => setDetalle(e.target.value)} />
+        </Campo>
         {error && <Aviso>{error}</Aviso>}
         {listo && <Aviso tipo="ok">{listo}</Aviso>}
-        <div className="flex gap-2">
-          <Boton variante="secundario" className="flex-1" onClick={alCerrar}>Cerrar</Boton>
-          <Boton className="flex-1" disabled={enviando || !insumoId || !Number(cantidad)} onClick={guardar}>Guardar</Boton>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Boton variante="secundario" onClick={alCerrar}>Cerrar</Boton>
+          <Boton type="submit" disabled={enviando || !insumoId || !Number(cantidad)}>{enviando ? "Guardando…" : "Guardar"}</Boton>
         </div>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../api/cliente";
 import type { MetodoPago, Pedido } from "../api/tipos";
 import { NOMBRE_METODO, plata } from "../utils/formato";
-import { Aviso, Boton } from "./ui";
+import { Aviso, Boton, Campo, campo, Modal } from "./ui";
 
 interface Props {
   pedido: Pedido;
@@ -17,8 +17,15 @@ export function ModalCobro({ pedido, alCerrar, alCobrar }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [vuelto, setVuelto] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const botonListo = useRef<HTMLButtonElement>(null);
 
-  const cobrar = async () => {
+  // Al mostrar el vuelto, el foco pasa al botón "Listo" (el botón de cobrar ya no existe)
+  useEffect(() => {
+    if (vuelto) botonListo.current?.focus();
+  }, [vuelto]);
+
+  const cobrar = async (e: FormEvent) => {
+    e.preventDefault();
     setEnviando(true);
     setError(null);
     try {
@@ -26,58 +33,70 @@ export function ModalCobro({ pedido, alCerrar, alCobrar }: Props) {
       alCobrar(resultado.pedido);
       if (Number(resultado.vuelto) > 0) setVuelto(resultado.vuelto);
       else alCerrar();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo registrar el cobro");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo registrar el cobro");
     } finally {
       setEnviando(false);
     }
   };
 
-  const campo = "w-full rounded-lg border border-stone-300 px-3 py-2";
-
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 p-4" onClick={alCerrar}>
-      <div className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-bold">Cobrar pedido #{pedido.id}</h2>
-        {vuelto ? (
-          <>
-            <p className="text-center text-2xl font-bold text-emerald-700">Vuelto: {plata(vuelto)}</p>
-            <Boton className="w-full" onClick={alCerrar}>Listo</Boton>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-stone-600">
-              Total {plata(pedido.total)} · Falta <strong>{plata(pedido.saldo)}</strong>
-            </p>
-            <label className="block space-y-1 text-sm">
-              <span>Medio de pago</span>
-              <select className={campo} value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)}>
-                {Object.entries(NOMBRE_METODO).map(([valor, nombre]) => (
-                  <option key={valor} value={valor}>{nombre}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block space-y-1 text-sm">
-              <span>{metodo === "EFECTIVO" ? "Con cuánto paga" : "Monto"}</span>
-              <input className={campo} type="number" min="0.01" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} />
-            </label>
-            {metodo !== "EFECTIVO" && (
-              <label className="block space-y-1 text-sm">
-                <span>Referencia (opcional)</span>
-                <input className={campo} placeholder="Nº de operación o cupón" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
-              </label>
-            )}
-            {metodo === "MERCADOPAGO" && (
-              <p className="text-xs text-stone-500">Se registra a mano: el cobro se hace en la app de MercadoPago.</p>
-            )}
-            {error && <Aviso>{error}</Aviso>}
-            <div className="flex gap-2">
-              <Boton variante="secundario" className="flex-1" onClick={alCerrar}>Cancelar</Boton>
-              <Boton className="flex-1" disabled={enviando || !Number(monto)} onClick={cobrar}>Registrar cobro</Boton>
+    <Modal titulo={`Cobrar pedido #${pedido.id}`} alCerrar={alCerrar}>
+      {vuelto ? (
+        <div className="space-y-4 text-center">
+          <div className="cifras rounded-2xl bg-emerald-50 py-6 ring-1 ring-inset ring-emerald-200">
+            <p className="text-sm font-medium text-emerald-800">Vuelto</p>
+            <p role="status" className="text-4xl font-black tracking-tight text-emerald-800">{plata(vuelto)}</p>
+          </div>
+          <Boton ref={botonListo} tamano="lg" className="w-full" onClick={alCerrar}>Listo</Boton>
+        </div>
+      ) : (
+        <form onSubmit={cobrar} className="space-y-4">
+          <div className="cifras grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-xl bg-stone-100 p-2.5">
+              <p className="text-xs text-stone-500">Total</p>
+              <p className="font-bold">{plata(pedido.total)}</p>
             </div>
-          </>
-        )}
-      </div>
-    </div>
+            <div className="rounded-xl bg-brasa-50 p-2.5 ring-1 ring-inset ring-brasa-200">
+              <p className="text-xs text-brasa-800">Falta cobrar</p>
+              <p className="font-bold text-brasa-800">{plata(pedido.saldo)}</p>
+            </div>
+          </div>
+          <fieldset>
+            <legend className="mb-1 text-sm font-medium text-stone-700">Medio de pago</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {(Object.entries(NOMBRE_METODO) as [MetodoPago, string][]).map(([valor, nombre]) => (
+                <label
+                  key={valor}
+                  className={`flex min-h-10 items-center justify-center rounded-lg px-2 text-sm font-semibold ring-1 ring-inset transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brasa-500 ${
+                    metodo === valor ? "bg-brasa-50 text-brasa-800 ring-brasa-500" : "bg-white text-stone-700 ring-stone-300 hover:bg-stone-50"
+                  }`}
+                >
+                  <input type="radio" name="metodo" value={valor} checked={metodo === valor} onChange={() => setMetodo(valor)} className="sr-only" />
+                  {nombre}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <Campo etiqueta={metodo === "EFECTIVO" ? "Con cuánto paga" : "Monto"}>
+            <input data-autofoco className={`${campo} cifras text-lg font-semibold`} type="number" inputMode="decimal" min="0.01" step="0.01" value={monto}
+              onChange={(e) => setMonto(e.target.value)} required />
+          </Campo>
+          {metodo !== "EFECTIVO" && (
+            <Campo etiqueta="Referencia (opcional)">
+              <input aria-label="Nº de operación o cupón" className={campo} placeholder="Nº de operación o cupón" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
+            </Campo>
+          )}
+          {metodo === "MERCADOPAGO" && <p className="text-xs text-stone-500">Se registra a mano: el cobro se hace en la app de MercadoPago.</p>}
+          {error && <Aviso>{error}</Aviso>}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Boton variante="secundario" className="sm:flex-1" onClick={alCerrar}>Volver</Boton>
+            <Boton type="submit" className="sm:flex-1" disabled={enviando || !Number(monto)}>
+              {enviando ? "Registrando…" : "Registrar cobro"}
+            </Boton>
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 }

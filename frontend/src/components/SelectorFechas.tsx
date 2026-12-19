@@ -18,15 +18,28 @@ export function useFechas(inicial: "hoy" | "semana" | "mes" = "hoy") {
 
 export function SelectorFechas({ desde, hasta, setDesde, setHasta }: ReturnType<typeof useFechas>) {
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      {RANGOS.map((r) => (
-        <Boton key={r.nombre} variante="secundario" onClick={() => { setDesde(r.desde()); setHasta(r.hasta()); }}>
-          {r.nombre}
-        </Boton>
-      ))}
-      <input type="date" className={`${campo} w-auto`} value={desde} onChange={(e) => setDesde(e.target.value)} />
-      <span className="pb-2 text-stone-500">a</span>
-      <input type="date" className={`${campo} w-auto`} value={hasta} onChange={(e) => setHasta(e.target.value)} />
+    <div className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Rangos rápidos" className="flex flex-wrap gap-1.5">
+        {RANGOS.map((r) => {
+          const elegido = r.desde() === desde && r.hasta() === hasta;
+          return (
+            <Boton
+              key={r.nombre}
+              tamano="sm"
+              variante={elegido ? "primario" : "secundario"}
+              aria-pressed={elegido}
+              onClick={() => { setDesde(r.desde()); setHasta(r.hasta()); }}
+            >
+              {r.nombre}
+            </Boton>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2">
+        <input type="date" aria-label="Desde" className={`${campo} w-auto`} value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} />
+        <span className="text-stone-500">a</span>
+        <input type="date" aria-label="Hasta" className={`${campo} w-auto`} value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} />
+      </div>
     </div>
   );
 }

@@ -40,10 +40,14 @@ export const NOMBRE_METODO: Record<MetodoPago, string> = {
   MERCADOPAGO: "MercadoPago",
 };
 
-/** Un "ding" corto para avisar que llegó algo nuevo. */
+let audio: AudioContext | null = null;
+
+/** Un "ding" corto para avisar que llegó algo nuevo. Usa un solo AudioContext (el navegador limita cuántos hay). */
 export function sonar() {
   try {
-    const ctx = new AudioContext();
+    audio ??= new AudioContext();
+    const ctx = audio;
+    if (ctx.state === "suspended") void ctx.resume();
     const osc = ctx.createOscillator();
     const vol = ctx.createGain();
     osc.frequency.value = 880;
@@ -102,3 +106,17 @@ export function minutos(valor: number | null | undefined) {
 /** Minutos enteros desde un momento hasta ahora */
 export const minutosDesde = (iso: string, ahora = Date.now()) =>
   Math.max(0, Math.floor((ahora - new Date(fechaUtc(iso)).getTime()) / 60000));
+
+/** Los navegadores solo dejan sonar después de que la persona toca la pantalla: se prepara el audio en el primer toque. */
+export function prepararSonido() {
+  const activar = () => {
+    try {
+      audio ??= new AudioContext();
+      void audio.resume();
+    } catch {
+      /* sin audio */
+    }
+  };
+  window.addEventListener("pointerdown", activar, { once: true });
+  window.addEventListener("keydown", activar, { once: true });
+}

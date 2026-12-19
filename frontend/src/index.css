@@ -1,1 +1,108 @@
 @import "tailwindcss";
+
+/*
+  Tokens de diseño. Tailwind 4 los convierte en clases: bg-brasa-600, text-tinta, bg-papel, etc.
+  - brasa: color de marca (terracota), solo para la acción principal de cada pantalla.
+  - papel / tinta: fondo cálido y texto casi negro, en vez del gris frío por defecto.
+  - carbon: superficies oscuras de la pantalla de cocina.
+*/
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  --color-papel: #f6f3ee;
+  --color-tinta: #1f1b17;
+
+  --color-brasa-50: #fdf4ef;
+  --color-brasa-100: #fae4d6;
+  --color-brasa-200: #f4c5a8;
+  --color-brasa-300: #ec9f76;
+  --color-brasa-400: #e27448;
+  --color-brasa-500: #d55a2b;
+  --color-brasa-600: #bb4620;
+  --color-brasa-700: #9a361b;
+  --color-brasa-800: #7c2e1b;
+  --color-brasa-900: #652819;
+
+  --color-carbon-700: #3a3530;
+  --color-carbon-800: #2a2622;
+  --color-carbon-900: #1b1916;
+
+  --shadow-tarjeta: 0 1px 2px rgb(31 27 23 / 0.06), 0 1px 1px rgb(31 27 23 / 0.04);
+}
+
+@layer base {
+  /* Tailwind 4 pinta los bordes con el color del texto; acá vuelven a un gris suave como en la v3 */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-stone-200, currentColor);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    @apply bg-papel font-sans text-tinta antialiased;
+  }
+
+  /* Un solo estilo de foco, visible solo al navegar con teclado */
+  :focus-visible {
+    outline: 2px solid var(--color-brasa-500);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Precios, horas y minutos alineados al ancho de cada cifra */
+@utility cifras {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes latido {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(213 90 43 / 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgb(213 90 43 / 0);
+  }
+}
+
+@utility animar-entrada {
+  animation: aparecer 160ms ease-out;
+}
+
+/* Tarjeta nueva: late tres veces para llamar la atención y después se queda quieta */
+@utility animar-latido {
+  animation: latido 1.6s ease-in-out 3;
+}

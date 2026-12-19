@@ -2,8 +2,9 @@ import { useState, type FormEvent } from "react";
 import { admin } from "../../api/cliente";
 import type { Rol } from "../../api/tipos";
 import { useAuth } from "../../auth/AuthContext";
-import { Aviso, Boton, campo, Tabla, Tarjeta } from "../../components/ui";
+import { Aviso, Boton, campo, campoChico, Tabla, Tarjeta } from "../../components/ui";
 import { useEnVivo } from "../../hooks/useEnVivo";
+import { useDialogos } from "../../components/Dialogos";
 import { fecha } from "../../utils/formato";
 
 const ROLES: Record<Rol, string> = { CLIENTE: "Cliente", RECEPCION: "Recepción", COCINA: "Cocina", ADMIN: "Admin" };
@@ -28,18 +29,28 @@ export function UsuariosAdmin() {
     }
   };
 
+  const { avisar, pedirTexto } = useDialogos();
+
   const editar = async (id: number, cambios: Parameters<typeof admin.editarUsuario>[1]) => {
     try {
       await admin.editarUsuario(id, cambios);
       recargar();
+      return true;
     } catch (err) {
-      alert(err instanceof Error ? err.message : "No se pudo guardar");
+      await avisar("No se pudo guardar", err instanceof Error ? err.message : undefined);
+      return false;
     }
   };
 
-  const nuevaClave = (id: number) => {
-    const password = prompt("Nueva contraseña (mínimo 8 caracteres)");
-    if (password) editar(id, { password });
+  const nuevaClave = async (id: number, nombre: string) => {
+    const password = await pedirTexto({
+      titulo: `Nueva contraseña para ${nombre}`,
+      etiqueta: "Contraseña",
+      tipo: "password",
+      minimo: 8,
+      confirmar: "Cambiar contraseña",
+    });
+    if (password && (await editar(id, { password }))) await avisar("Contraseña cambiada", `${nombre} ya puede entrar con la nueva.`);
   };
 
   return (
@@ -47,13 +58,13 @@ export function UsuariosAdmin() {
       {error && <Aviso>{error}</Aviso>}
       <Tarjeta titulo="Nuevo empleado">
         <form onSubmit={crear} className="grid gap-2 md:grid-cols-5">
-          <input className={campo} placeholder="Nombre" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} required minLength={2} />
-          <input className={campo} type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-          <input className={campo} type="password" placeholder="Contraseña inicial" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} autoComplete="new-password" />
+          <input aria-label="Nombre" className={campo} placeholder="Nombre" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} required minLength={2} />
+          <input aria-label="Email" className={campo} type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+          <input aria-label="Contraseña inicial" className={campo} type="password" placeholder="Contraseña inicial" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} autoComplete="new-password" />
           <select className={campo} value={form.rol} onChange={(e) => setForm({ ...form, rol: e.target.value as Rol })}>
             {Object.entries(ROLES).filter(([r]) => r !== "CLIENTE").map(([r, n]) => <option key={r} value={r}>{n}</option>)}
           </select>
-          <Boton>Crear</Boton>
+          <Boton type="submit">Crear</Boton>
         </form>
         {errorForm && <div className="mt-2"><Aviso>{errorForm}</Aviso></div>}
       </Tarjeta>
@@ -69,16 +80,16 @@ export function UsuariosAdmin() {
             <td className="p-3 font-medium">{u.nombre}{u.id === yo?.id && " (vos)"}</td>
             <td className="p-3">{u.email}</td>
             <td className="p-3">
-              <select className="rounded border border-stone-300 px-2 py-1" value={u.rol} disabled={u.id === yo?.id} onChange={(e) => editar(u.id, { rol: e.target.value as Rol })}>
+              <select aria-label={`Rol de ${u.nombre}`} className={campoChico} value={u.rol} disabled={u.id === yo?.id} onChange={(e) => editar(u.id, { rol: e.target.value as Rol })}>
                 {Object.entries(ROLES).map(([r, n]) => <option key={r} value={r}>{n}</option>)}
               </select>
             </td>
             <td className="p-3">{fecha(u.creado_en)}</td>
             <td className="p-3">
               <div className="flex justify-end gap-2">
-                <Boton variante="secundario" className="px-2 py-1" onClick={() => nuevaClave(u.id)}>Cambiar clave</Boton>
+                <Boton variante="secundario" tamano="sm" onClick={() => nuevaClave(u.id, u.nombre)}>Cambiar clave</Boton>
                 {u.id !== yo?.id && (
-                  <Boton variante={u.activo ? "peligro" : "secundario"} className="px-2 py-1" onClick={() => editar(u.id, { activo: !u.activo })}>
+                  <Boton variante={u.activo ? "peligro" : "secundario"} tamano="sm" onClick={() => editar(u.id, { activo: !u.activo })}>
                     {u.activo ? "Desactivar" : "Activar"}
                   </Boton>
                 )}

@@ -1,11 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { api, operacion } from "../api/cliente";
 import type { Cuenta, EstadoMesa, MetodoPago, Mesa } from "../api/tipos";
 import { useEnVivo } from "../hooks/useEnVivo";
 import { useTiempoReal } from "../hooks/useTiempoReal";
 import { hace, NOMBRE_METODO, plata } from "../utils/formato";
 import { TarjetaPedido } from "./TarjetaPedido";
-import { Aviso, Boton, campo } from "./ui";
+import { useDialogos } from "./Dialogos";
+import { Aviso, Boton, Cargando, campo, Modal, Vacio } from "./ui";
 
 const EVENTOS_MESAS = ["mesas_actualizadas", "pedido_creado", "estado_cambiado", "pago_registrado"] as const;
 
@@ -13,11 +14,11 @@ export function useMesas() {
   return useEnVivo(() => operacion.mesas(), [...EVENTOS_MESAS]);
 }
 
-const ESTILO_MESA: Record<EstadoMesa, { caja: string; texto: string }> = {
-  LIBRE: { caja: "bg-white ring-stone-200", texto: "Libre" },
-  OCUPADA: { caja: "bg-sky-50 ring-sky-300", texto: "Ocupada" },
-  POR_COBRAR: { caja: "bg-amber-50 ring-amber-400", texto: "Pidió la cuenta" },
-  FUERA_DE_SERVICIO: { caja: "bg-stone-100 ring-stone-200 opacity-60", texto: "Fuera de servicio" },
+const ESTILO_MESA: Record<EstadoMesa, { caja: string; punto: string; texto: string }> = {
+  LIBRE: { caja: "bg-white ring-stone-900/[0.07]", punto: "bg-emerald-500", texto: "Libre" },
+  OCUPADA: { caja: "bg-sky-50 ring-sky-300", punto: "bg-sky-500", texto: "Ocupada" },
+  POR_COBRAR: { caja: "bg-amber-50 ring-amber-400", punto: "bg-amber-500", texto: "Pidió la cuenta" },
+  FUERA_DE_SERVICIO: { caja: "bg-stone-100 ring-stone-200 opacity-60", punto: "bg-stone-400", texto: "Fuera de servicio" },
 };
 
 /** Plano de mesas: abrir una mesa, ver su cuenta, dividirla y cobrarla. */
@@ -25,9 +26,17 @@ export function PanelMesas({ alPedirParaMesa }: { alPedirParaMesa?: (mesa: Mesa)
   const { datos: mesas, error, recargar } = useMesas();
   const [abierta, setAbierta] = useState<number | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const { pedirTexto } = useDialogos();
 
   const abrirMesa = async (mesa: Mesa) => {
-    const respuesta = prompt(`¿Cuántas personas se sientan en la mesa ${mesa.nombre}?`, "2");
+    const respuesta = await pedirTexto({
+      titulo: `Abrir mesa ${mesa.nombre}`,
+      etiqueta: "¿Cuántas personas se sientan?",
+      tipo: "number",
+      inicial: "2",
+      confirmar: "Abrir mesa",
+      minimo: 1,
+    });
     if (respuesta === null) return;
     setErrorAccion(null);
     try {
@@ -40,22 +49,23 @@ export function PanelMesas({ alPedirParaMesa }: { alPedirParaMesa?: (mesa: Mesa)
   };
 
   if (error) return <Aviso>{error}</Aviso>;
-  if (!mesas) return <p className="text-stone-500">Cargando mesas…</p>;
-  if (!mesas.length) return <p className="text-stone-500">Todavía no hay mesas. El admin las carga en la pestaña Mesas.</p>;
+  if (!mesas) return <Cargando filas={2} texto="Cargando mesas…" />;
+  if (!mesas.length) return <Vacio titulo="Todavía no hay mesas">El admin las carga en la pestaña Mesas.</Vacio>;
 
   const zonas = [...new Set(mesas.map((m) => m.zona))];
 
   return (
     <div className="space-y-4">
-      {errorAccion && <Aviso>{errorAccion}</Aviso>}
+      {errorAccion && <Aviso alCerrar={() => setErrorAccion(null)}>{errorAccion}</Aviso>}
       {zonas.map((zona) => (
         <section key={zona}>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">{zona}</h3>
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-stone-500">{zona}</h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {mesas.filter((m) => m.zona === zona).map((m) => (
-              <div key={m.id} className={`rounded-xl p-3 shadow-sm ring-1 ${ESTILO_MESA[m.estado].caja}`}>
-                <p className="text-lg font-bold">Mesa {m.nombre}</p>
-                <p className="text-xs text-stone-600">
+              <div key={m.id} className={`cifras flex flex-col rounded-2xl p-3.5 shadow-tarjeta ring-1 ${ESTILO_MESA[m.estado].caja}`}>
+                <p className="text-lg font-bold tracking-tight">Mesa {m.nombre}</p>
+                <p className="flex items-center gap-1.5 text-xs text-stone-600">
+                  <span aria-hidden className={`size-2 rounded-full ${ESTILO_MESA[m.estado].punto}`} />
                   {ESTILO_MESA[m.estado].texto}
                   {m.comensales ? ` · ${m.comensales} pers.` : ` · ${m.capacidad} lugares`}
                 </p>
@@ -69,8 +79,8 @@ export function PanelMesas({ alPedirParaMesa }: { alPedirParaMesa?: (mesa: Mesa)
                     {m.pedidos_en_curso > 0 && <span className="block text-xs text-sky-700">{m.pedidos_en_curso} pedido(s) en curso</span>}
                   </p>
                 )}
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {m.estado === "LIBRE" && <Boton className="w-full" onClick={() => abrirMesa(m)}>Abrir</Boton>}
+                <div className="mt-auto flex flex-wrap gap-1 pt-3">
+                  {m.estado === "LIBRE" && <Boton variante="secundario" className="w-full" onClick={() => abrirMesa(m)}>Abrir mesa</Boton>}
                   {m.cuenta_id && <Boton variante="secundario" className="w-full" onClick={() => setAbierta(m.cuenta_id)}>Ver cuenta</Boton>}
                   {m.cuenta_id && alPedirParaMesa && (
                     <Boton variante="secundario" className="w-full" onClick={() => alPedirParaMesa(m)}>Agregar pedido</Boton>
@@ -121,7 +131,11 @@ function ModalCuenta({ cuentaId, alCerrar }: { cuentaId: number; alCerrar: () =>
   };
 
   if (!cuenta) {
-    return <Fondo alCerrar={alCerrar}>{error ? <Aviso>{error}</Aviso> : <p>Cargando…</p>}</Fondo>;
+    return (
+      <Modal titulo="Cuenta de la mesa" alCerrar={alCerrar} ancho="max-w-lg">
+        {error ? <Aviso>{error}</Aviso> : <Cargando filas={2} />}
+      </Modal>
+    );
   }
 
   const vigentes = cuenta.pedidos.filter((p) => p.estado !== "CANCELADO");
@@ -150,19 +164,16 @@ function ModalCuenta({ cuentaId, alCerrar }: { cuentaId: number; alCerrar: () =>
     });
 
   return (
-    <Fondo alCerrar={alCerrar}>
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-bold">Mesa {cuenta.mesa}</h2>
-          <p className="text-sm text-stone-600">{cuenta.comensales} persona(s) · abierta {hace(cuenta.abierta_en)}</p>
-        </div>
-        <button className="text-stone-400 hover:text-stone-700" onClick={alCerrar} title="Cerrar">✕</button>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 text-center text-sm">
-        <div className="rounded-lg bg-stone-100 p-2">Total<br /><strong>{plata(cuenta.total)}</strong></div>
-        <div className="rounded-lg bg-stone-100 p-2">Pagado<br /><strong>{plata(cuenta.pagado)}</strong></div>
-        <div className="rounded-lg bg-orange-50 p-2">Falta<br /><strong>{plata(cuenta.saldo)}</strong></div>
+    <Modal
+      titulo={`Mesa ${cuenta.mesa}`}
+      descripcion={`${cuenta.comensales} ${cuenta.comensales === 1 ? "persona" : "personas"} · abierta ${hace(cuenta.abierta_en)}`}
+      alCerrar={alCerrar}
+      ancho="max-w-lg"
+    >
+      <div className="cifras grid grid-cols-3 gap-2 text-center text-sm">
+        <div className="rounded-xl bg-stone-100 p-2.5"><span className="block text-xs text-stone-500">Total</span><strong>{plata(cuenta.total)}</strong></div>
+        <div className="rounded-xl bg-stone-100 p-2.5"><span className="block text-xs text-stone-500">Pagado</span><strong>{plata(cuenta.pagado)}</strong></div>
+        <div className="rounded-xl bg-brasa-50 p-2.5 ring-1 ring-inset ring-brasa-200"><span className="block text-xs text-brasa-800">Falta</span><strong className="text-brasa-800">{plata(cuenta.saldo)}</strong></div>
       </div>
 
       {error && <Aviso>{error}</Aviso>}
@@ -174,10 +185,10 @@ function ModalCuenta({ cuentaId, alCerrar }: { cuentaId: number; alCerrar: () =>
       </div>
 
       {!cerrada && Number(cuenta.saldo) > 0 && (
-        <section className="space-y-2 rounded-xl bg-stone-50 p-3">
+        <section className="space-y-2 rounded-2xl bg-stone-50 p-3 ring-1 ring-inset ring-stone-200">
           <h3 className="font-semibold">Dividir la cuenta</h3>
           <div className="flex flex-wrap items-center gap-2">
-            <input className={`${campo} w-20`} type="number" min="2" max="50" value={partes} onChange={(e) => setPartes(e.target.value)} />
+            <input aria-label="Cantidad de partes" className={`${campo} w-20`} type="number" inputMode="numeric" min="2" max="50" value={partes} onChange={(e) => setPartes(e.target.value)} />
             <Boton variante="secundario" onClick={dividirEnPartes} disabled={Number(partes) < 2}>En partes iguales</Boton>
           </div>
           {montosDivision.length > 0 && (
@@ -211,10 +222,10 @@ function ModalCuenta({ cuentaId, alCerrar }: { cuentaId: number; alCerrar: () =>
         <section className="space-y-2">
           <h3 className="font-semibold">Cobrar</h3>
           <div className="grid grid-cols-2 gap-2">
-            <select className={campo} value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)}>
+            <select aria-label="Medio de pago" className={campo} value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)}>
               {Object.entries(NOMBRE_METODO).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
             </select>
-            <input className={campo} type="number" min="0.01" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} />
+            <input aria-label="Monto a cobrar" className={campo} type="number" inputMode="decimal" min="0.01" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} />
           </div>
           <Boton className="w-full" disabled={!Number(monto)} onClick={cobrar}>Registrar cobro de {plata(monto || 0)}</Boton>
         </section>
@@ -238,16 +249,6 @@ function ModalCuenta({ cuentaId, alCerrar }: { cuentaId: number; alCerrar: () =>
         </div>
       )}
       {cerrada && <Aviso tipo="ok">La mesa quedó libre.</Aviso>}
-    </Fondo>
-  );
-}
-
-function Fondo({ alCerrar, children }: { alCerrar: () => void; children: ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 p-4" onClick={alCerrar}>
-      <div className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
-        {children}
-      </div>
-    </div>
+    </Modal>
   );
 }
