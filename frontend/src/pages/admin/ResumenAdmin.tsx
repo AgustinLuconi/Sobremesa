@@ -1,19 +1,13 @@
-import { useState } from "react";
 import { admin } from "../../api/cliente";
-import { Aviso, Boton, campo, Dato, Tarjeta } from "../../components/ui";
+import { SelectorFechas, useFechas } from "../../components/SelectorFechas";
+import { Aviso, Cargando, Dato, Tarjeta } from "../../components/ui";
 import { useEnVivo } from "../../hooks/useEnVivo";
-import { hoyIso, NOMBRE_CATEGORIA_GASTO, NOMBRE_METODO, plata, primerDiaDelMes } from "../../utils/formato";
-
-const RANGOS = [
-  { nombre: "Hoy", desde: () => hoyIso(), hasta: () => hoyIso() },
-  { nombre: "Últimos 7 días", desde: () => hoyIso(-6), hasta: () => hoyIso() },
-  { nombre: "Este mes", desde: primerDiaDelMes, hasta: () => hoyIso() },
-];
+import { NOMBRE_CATEGORIA_GASTO, NOMBRE_METODO, plata } from "../../utils/formato";
 
 export function ResumenAdmin({ irA }: { irA: (vista: "insumos" | "compras") => void }) {
-  const [desde, setDesde] = useState(hoyIso());
-  const [hasta, setHasta] = useState(hoyIso());
-  const { datos: r, error } = useEnVivo(
+  const fechas = useFechas("hoy");
+  const { desde, hasta } = fechas;
+  const { datos: r, error, cargado } = useEnVivo(
     () => admin.resumen(desde, hasta),
     ["pedido_creado", "estado_cambiado", "pago_registrado", "gastos_actualizados", "compras_actualizadas", "stock_actualizado"],
     [desde, hasta],
@@ -21,17 +15,9 @@ export function ResumenAdmin({ irA }: { irA: (vista: "insumos" | "compras") => v
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-2">
-        {RANGOS.map((rango) => (
-          <Boton key={rango.nombre} variante="secundario" onClick={() => { setDesde(rango.desde()); setHasta(rango.hasta()); }}>
-            {rango.nombre}
-          </Boton>
-        ))}
-        <input type="date" className={`${campo} w-auto`} value={desde} onChange={(e) => setDesde(e.target.value)} />
-        <span className="pb-2 text-stone-500">a</span>
-        <input type="date" className={`${campo} w-auto`} value={hasta} onChange={(e) => setHasta(e.target.value)} />
-      </div>
+      <SelectorFechas {...fechas} />
       {error && <Aviso>{error}</Aviso>}
+      {!cargado && <Cargando filas={2} />}
 
       {r && (
         <>
@@ -47,9 +33,12 @@ export function ResumenAdmin({ irA }: { irA: (vista: "insumos" | "compras") => v
           </div>
 
           {r.insumos_bajo_stock > 0 && (
-            <button onClick={() => irA("insumos")} className="w-full text-left">
-              <Aviso>Hay {r.insumos_bajo_stock} insumo(s) con stock bajo. Tocá acá para verlos.</Aviso>
-            </button>
+            <Aviso tipo="alerta">
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                {r.insumos_bajo_stock === 1 ? "Hay 1 insumo con stock bajo." : `Hay ${r.insumos_bajo_stock} insumos con stock bajo.`}
+                <button type="button" onClick={() => irA("insumos")} className="font-semibold underline underline-offset-2">Ver stock</button>
+              </span>
+            </Aviso>
           )}
 
           <div className="grid gap-4 lg:grid-cols-3">
@@ -83,8 +72,9 @@ export function ResumenAdmin({ irA }: { irA: (vista: "insumos" | "compras") => v
                     <span>{plata(g.monto)}</span>
                   </li>
                 ))}
-                <li className="flex justify-between border-t pt-1">
-                  <button className="text-orange-700 underline" onClick={() => irA("compras")}>Compras recibidas</button>
+                {!r.gastos_por_categoria.length && <li className="text-stone-500">Sin gastos en el período</li>}
+                <li className="flex justify-between border-t border-stone-200 pt-1">
+                  <button type="button" className="font-medium text-brasa-700 underline underline-offset-2" onClick={() => irA("compras")}>Compras recibidas</button>
                   <span>{plata(r.compras)}</span>
                 </li>
               </ul>

@@ -3,7 +3,8 @@ import { operacion } from "../api/cliente";
 import type { EstadoCaja, TipoMovimientoCaja } from "../api/tipos";
 import { useEnVivo } from "../hooks/useEnVivo";
 import { hora, NOMBRE_METODO, plata } from "../utils/formato";
-import { Aviso, Boton, campo, Dato, Tarjeta } from "./ui";
+import { useDialogos } from "./Dialogos";
+import { Aviso, Boton, campo, Cargando, Dato, Tarjeta } from "./ui";
 
 const EVENTOS_CAJA = ["caja_actualizada", "pago_registrado", "estado_cambiado"] as const;
 
@@ -71,13 +72,14 @@ export function DetalleTurno({ caja }: { caja: EstadoCaja }) {
 
 /** Abrir la caja, cargar retiros o ingresos y cerrarla con el arqueo. */
 export function PanelCaja() {
-  const { datos: caja, error, recargar, setDatos } = useCaja();
+  const { datos: caja, error, cargado, recargar, setDatos } = useCaja();
   const [fondo, setFondo] = useState("");
   const [mov, setMov] = useState({ tipo: "RETIRO" as TipoMovimientoCaja, monto: "", motivo: "" });
   const [contado, setContado] = useState("");
   const [notas, setNotas] = useState("");
   const [cierre, setCierre] = useState<EstadoCaja | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const { confirmar } = useDialogos();
 
   const hacer = async (accion: () => Promise<EstadoCaja>, despues?: (c: EstadoCaja) => void) => {
     setErrorAccion(null);
@@ -91,10 +93,11 @@ export function PanelCaja() {
   };
 
   if (error) return <Aviso>{error}</Aviso>;
+  if (!cargado) return <Cargando filas={2} />;
 
   return (
     <div className="space-y-4">
-      {errorAccion && <Aviso>{errorAccion}</Aviso>}
+      {errorAccion && <Aviso alCerrar={() => setErrorAccion(null)}>{errorAccion}</Aviso>}
       {cierre && (
         <Tarjeta titulo={`Cierre del turno #${cierre.id}`}>
           <DetalleTurno caja={cierre} />
@@ -106,7 +109,7 @@ export function PanelCaja() {
         <Tarjeta titulo="La caja está cerrada">
           <p className="mb-3 text-sm text-stone-600">Abrila con el cambio que hay en el cajón para empezar el turno.</p>
           <div className="flex flex-wrap gap-2">
-            <input className={`${campo} w-48`} type="number" min="0" step="0.01" placeholder="Fondo de cambio"
+            <input aria-label="Fondo de cambio" className={`${campo} w-48`} type="number" min="0" step="0.01" placeholder="Fondo de cambio"
               value={fondo} onChange={(e) => setFondo(e.target.value)} />
             <Boton disabled={fondo === ""} onClick={() => hacer(() => operacion.abrirCaja(fondo), () => setFondo(""))}>
               Abrir caja
@@ -133,9 +136,9 @@ export function PanelCaja() {
                   <option value="RETIRO">Retiro</option>
                   <option value="INGRESO">Ingreso</option>
                 </select>
-                <input className={campo} type="number" min="0.01" step="0.01" placeholder="Monto" value={mov.monto}
+                <input aria-label="Monto" className={campo} type="number" min="0.01" step="0.01" placeholder="Monto" value={mov.monto}
                   onChange={(e) => setMov({ ...mov, monto: e.target.value })} />
-                <input className={campo} placeholder="Motivo" value={mov.motivo} onChange={(e) => setMov({ ...mov, motivo: e.target.value })} />
+                <input aria-label="Motivo" className={campo} placeholder="Motivo" value={mov.motivo} onChange={(e) => setMov({ ...mov, motivo: e.target.value })} />
               </div>
               <Boton className="mt-2" disabled={!Number(mov.monto) || mov.motivo.trim().length < 3}
                 onClick={() => hacer(() => operacion.movimientoCaja(mov.tipo, mov.monto, mov.motivo), () => setMov({ ...mov, monto: "", motivo: "" }))}>
@@ -145,13 +148,19 @@ export function PanelCaja() {
             <Tarjeta titulo="Cerrar caja">
               <p className="mb-2 text-sm text-stone-600">Contá el efectivo del cajón y cargalo. El sistema calcula si sobra o falta.</p>
               <div className="grid gap-2 sm:grid-cols-2">
-                <input className={campo} type="number" min="0" step="0.01" placeholder="Efectivo contado" value={contado}
+                <input aria-label="Efectivo contado" className={campo} type="number" min="0" step="0.01" placeholder="Efectivo contado" value={contado}
                   onChange={(e) => setContado(e.target.value)} />
-                <input className={campo} placeholder="Nota (opcional)" value={notas} onChange={(e) => setNotas(e.target.value)} />
+                <input aria-label="Nota (opcional)" className={campo} placeholder="Nota (opcional)" value={notas} onChange={(e) => setNotas(e.target.value)} />
               </div>
               <Boton variante="peligro" className="mt-2" disabled={contado === ""}
-                onClick={() => {
-                  if (!confirm("¿Cerrar la caja? Después no se puede reabrir este turno.")) return;
+                onClick={async () => {
+                  const ok = await confirmar({
+                    titulo: "¿Cerrar la caja?",
+                    mensaje: "Después no se puede reabrir este turno.",
+                    confirmar: "Cerrar caja",
+                    peligro: true,
+                  });
+                  if (!ok) return;
                   hacer(() => operacion.cerrarCaja(contado, notas), (c) => {
                     setCierre(c);
                     setDatos(null);

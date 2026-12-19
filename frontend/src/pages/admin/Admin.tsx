@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Layout } from "../../components/Layout";
-import { Boton } from "../../components/ui";
+import { Pestanas } from "../../components/ui";
 import { useTiempoReal } from "../../hooks/useTiempoReal";
 import { CajaAdmin } from "./CajaAdmin";
 import { ComprasAdmin } from "./ComprasAdmin";
@@ -35,13 +35,12 @@ export function Admin() {
 
   return (
     <Layout titulo="Administración" conectado={conectado}>
-      <nav className="mb-4 flex flex-wrap gap-2">
-        {(Object.keys(VISTAS) as Vista[]).map((v) => (
-          <Boton key={v} variante={vista === v ? "primario" : "secundario"} onClick={() => setVista(v)}>
-            {VISTAS[v]}
-          </Boton>
-        ))}
-      </nav>
+      <Pestanas
+        etiqueta="Secciones de administración"
+        activa={vista}
+        alCambiar={setVista}
+        pestanas={(Object.keys(VISTAS) as Vista[]).map((v) => ({ valor: v, texto: VISTAS[v] }))}
+      />
       {vista === "resumen" && <ResumenAdmin irA={setVista} />}
       {vista === "reportes" && <ReportesAdmin />}
       {vista === "caja" && <CajaAdmin />}

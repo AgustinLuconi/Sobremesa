@@ -3,6 +3,7 @@ import { admin } from "../../api/cliente";
 import type { Compra, EstadoCompra } from "../../api/tipos";
 import { Aviso, Boton, campo, Tarjeta } from "../../components/ui";
 import { useEnVivo } from "../../hooks/useEnVivo";
+import { useDialogos } from "../../components/Dialogos";
 import { fecha, NOMBRE_UNIDAD, numero, plata } from "../../utils/formato";
 
 type Fila = { insumo_id: string; cantidad: string; costo_unitario: string };
@@ -63,13 +64,15 @@ export function ComprasAdmin() {
     }
   };
 
-  const accion = async (fn: () => Promise<Compra>, confirmar?: string) => {
-    if (confirmar && !confirm(confirmar)) return;
+  const dialogos = useDialogos();
+
+  const accion = async (fn: () => Promise<Compra>, pregunta?: { titulo: string; confirmar: string; peligro?: boolean }) => {
+    if (pregunta && !(await dialogos.confirmar(pregunta))) return;
     try {
       await fn();
       recargar();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "No se pudo actualizar la compra");
+      await dialogos.avisar("No se pudo actualizar la compra", err instanceof Error ? err.message : undefined);
     }
   };
 
@@ -83,7 +86,7 @@ export function ComprasAdmin() {
               <option value="">Elegí el proveedor</option>
               {proveedores.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
-            <input className={campo} placeholder="Nº de factura (opcional)" value={factura} onChange={(e) => setFactura(e.target.value)} />
+            <input aria-label="Nº de factura (opcional)" className={campo} placeholder="Nº de factura (opcional)" value={factura} onChange={(e) => setFactura(e.target.value)} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={recibida} onChange={(e) => setRecibida(e.target.checked)} />
               Ya llegó la mercadería (suma al stock ahora)
@@ -98,7 +101,7 @@ export function ComprasAdmin() {
                   {insumos.filter((x) => x.activo).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
                 </select>
                 <input className={campo} type="number" min="0.001" step="0.001" placeholder={`Cant. ${insumo ? NOMBRE_UNIDAD[insumo.unidad] : ""}`} value={f.cantidad} onChange={(e) => cambiarFila(i, { cantidad: e.target.value })} />
-                <input className={campo} type="number" min="0" step="0.01" placeholder="Costo unitario" value={f.costo_unitario} onChange={(e) => cambiarFila(i, { costo_unitario: e.target.value })} />
+                <input aria-label="Costo unitario" className={campo} type="number" min="0" step="0.01" placeholder="Costo unitario" value={f.costo_unitario} onChange={(e) => cambiarFila(i, { costo_unitario: e.target.value })} />
                 <button type="button" className="px-2 text-stone-400 hover:text-red-600" onClick={() => setFilas(filas.length > 1 ? filas.filter((_, j) => j !== i) : [{ ...FILA_VACIA }])}>✕</button>
               </div>
             );
@@ -107,7 +110,7 @@ export function ComprasAdmin() {
             <Boton type="button" variante="secundario" onClick={() => setFilas([...filas, { ...FILA_VACIA }])}>+ Otro insumo</Boton>
             <div className="flex items-center gap-3">
               <span className="font-semibold">Total {plata(totalNueva)}</span>
-              <Boton>Guardar compra</Boton>
+              <Boton type="submit">Guardar compra</Boton>
             </div>
           </div>
           {errorForm && <Aviso>{errorForm}</Aviso>}
@@ -122,7 +125,7 @@ export function ComprasAdmin() {
 
       <div className="grid gap-3 md:grid-cols-2">
         {visibles.map((c) => (
-          <article key={c.id} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
+          <article key={c.id} className="rounded-2xl bg-white p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07]">
             <header className="mb-2 flex items-start justify-between gap-2">
               <div>
                 <p className="font-bold">Compra #{c.id} · {nombreProveedor(c.proveedor_id)}</p>
@@ -151,12 +154,12 @@ export function ComprasAdmin() {
             <div className="mt-2 flex flex-wrap gap-2">
               {c.estado === "PEDIDA" && <Boton variante="exito" onClick={() => accion(() => admin.recibirCompra(c.id))}>Llegó, sumar al stock</Boton>}
               {c.estado !== "ANULADA" && !c.pagada && (
-                <Boton variante="secundario" onClick={() => accion(() => admin.pagarCompra(c.id), `¿Marcar como pagada la compra #${c.id} por ${plata(c.total)}?`)}>
+                <Boton variante="secundario" onClick={() => accion(() => admin.pagarCompra(c.id), { titulo: `¿Marcar como pagada la compra #${c.id} por ${plata(c.total)}?`, confirmar: "Marcar pagada" })}>
                   Marcar pagada
                 </Boton>
               )}
               {c.estado === "PEDIDA" && !c.pagada && (
-                <Boton variante="peligro" onClick={() => accion(() => admin.anularCompra(c.id), `¿Anular la compra #${c.id}?`)}>Anular</Boton>
+                <Boton variante="peligro" onClick={() => accion(() => admin.anularCompra(c.id), { titulo: `¿Anular la compra #${c.id}?`, confirmar: "Anular compra", peligro: true })}>Anular</Boton>
               )}
             </div>
           </article>

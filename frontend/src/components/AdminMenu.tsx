@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { api } from "../api/cliente";
 import type { Producto } from "../api/tipos";
 import { plata } from "../utils/formato";
-import { Aviso, Boton } from "./ui";
+import { Aviso, Boton, Cargando, campoChico, Interruptor, Tabla } from "./ui";
 
+/** Precio y disponibilidad de cada producto. Lo usa recepción para marcar lo que se terminó. */
 export function AdminMenu() {
-  const [productos, setProductos] = useState<Producto[]>([]);
+  const [productos, setProductos] = useState<Producto[] | null>(null);
   const [precios, setPrecios] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
 
@@ -17,57 +18,59 @@ export function AdminMenu() {
     setError(null);
     try {
       const actualizado = await api.editarProducto(id, cambios);
-      setProductos((lista) => lista.map((p) => (p.id === id ? actualizado : p)));
+      setProductos((lista) => lista && lista.map((p) => (p.id === id ? actualizado : p)));
       setPrecios(({ [id]: _, ...resto }) => resto);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar");
     }
   };
 
+  if (!productos) return error ? <Aviso>{error}</Aviso> : <Cargando />;
+
   return (
     <div className="space-y-3">
-      {error && <Aviso>{error}</Aviso>}
-      <div className="overflow-hidden rounded-xl bg-white ring-1 ring-stone-200">
-        <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-left text-stone-500">
-            <tr>
-              <th className="p-3">Producto</th>
-              <th className="p-3">Precio</th>
-              <th className="p-3">Disponible</th>
+      {error && <Aviso alCerrar={() => setError(null)}>{error}</Aviso>}
+      <Tabla encabezados={["Producto", "Precio", "Disponible"]}>
+        {productos.map((p) => {
+          const cambiado = precios[p.id] !== undefined && precios[p.id] !== p.precio;
+          return (
+            <tr key={p.id}>
+              <td className="px-3 py-2.5 font-medium">{p.nombre}</td>
+              <td className="px-3 py-2.5">
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (cambiado) void guardar(p.id, { precio: precios[p.id] });
+                  }}
+                >
+                  <input
+                    aria-label={`Precio de ${p.nombre}`}
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    className={`${campoChico} w-28`}
+                    value={precios[p.id] ?? p.precio}
+                    onChange={(e) => setPrecios({ ...precios, [p.id]: e.target.value })}
+                  />
+                  {cambiado && <Boton type="submit" tamano="sm">Guardar</Boton>}
+                  {!cambiado && <span className="hidden text-stone-400 md:inline">{plata(p.precio)}</span>}
+                </form>
+              </td>
+              <td className="px-3 py-2.5">
+                <Interruptor
+                  activo={p.disponible}
+                  etiqueta={`${p.nombre} disponible`}
+                  textoSi="Hay"
+                  textoNo="Sin stock"
+                  alCambiar={(valor) => guardar(p.id, { disponible: valor })}
+                />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {productos.map((p) => (
-              <tr key={p.id} className="border-t">
-                <td className="p-3 font-medium">{p.nombre}</td>
-                <td className="p-3">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      className="w-28 rounded border border-stone-300 px-2 py-1"
-                      value={precios[p.id] ?? p.precio}
-                      onChange={(e) => setPrecios({ ...precios, [p.id]: e.target.value })}
-                    />
-                    {precios[p.id] !== undefined && precios[p.id] !== p.precio && (
-                      <Boton className="px-2 py-1" onClick={() => guardar(p.id, { precio: precios[p.id] })}>
-                        Guardar
-                      </Boton>
-                    )}
-                    <span className="hidden text-stone-400 md:inline">{plata(p.precio)}</span>
-                  </div>
-                </td>
-                <td className="p-3">
-                  <Boton variante={p.disponible ? "exito" : "secundario"} className="px-2 py-1" onClick={() => guardar(p.id, { disponible: !p.disponible })}>
-                    {p.disponible ? "Hay" : "Sin stock"}
-                  </Boton>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          );
+        })}
+      </Tabla>
     </div>
   );
 }

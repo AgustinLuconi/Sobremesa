@@ -1,20 +1,33 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import type { Rol } from "./api/tipos";
 import { ProveedorAuth, rutaInicio, useAuth } from "./auth/AuthContext";
+import { ProveedorDialogos } from "./components/Dialogos";
+import { Logo } from "./components/ui";
 import { ProveedorTiempoReal } from "./hooks/useTiempoReal";
-import { Cliente } from "./pages/Cliente";
-import { Cocina } from "./pages/Cocina";
 import { Ingreso } from "./pages/Ingreso";
-import { Recepcion } from "./pages/Recepcion";
-import { Admin } from "./pages/admin/Admin";
+
+// Cada rol baja solo el código de su pantalla: el cliente no descarga el panel de admin
+const Cliente = lazy(() => import("./pages/Cliente").then((m) => ({ default: m.Cliente })));
+const Recepcion = lazy(() => import("./pages/Recepcion").then((m) => ({ default: m.Recepcion })));
+const Cocina = lazy(() => import("./pages/Cocina").then((m) => ({ default: m.Cocina })));
+const Admin = lazy(() => import("./pages/admin/Admin").then((m) => ({ default: m.Admin })));
+
+function PantallaCarga() {
+  return (
+    <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-3 text-stone-500">
+      <Logo className="size-10 animate-pulse" />
+      <span className="text-sm">Cargando…</span>
+    </div>
+  );
+}
 
 function Protegida({ rol, children }: { rol: Rol; children: ReactNode }) {
   const { usuario, cargando } = useAuth();
-  if (cargando) return <p className="p-8 text-center text-stone-500">Cargando…</p>;
+  if (cargando) return <PantallaCarga />;
   if (!usuario) return <Navigate to="/login" replace />;
   if (usuario.rol !== rol) return <Navigate to={rutaInicio(usuario)} replace />;
-  return <>{children}</>;
+  return <Suspense fallback={<PantallaCarga />}>{children}</Suspense>;
 }
 
 function Rutas() {
@@ -37,9 +50,11 @@ function Rutas() {
 export function App() {
   return (
     <ProveedorAuth>
-      <BrowserRouter>
-        <Rutas />
-      </BrowserRouter>
+      <ProveedorDialogos>
+        <BrowserRouter>
+          <Rutas />
+        </BrowserRouter>
+      </ProveedorDialogos>
     </ProveedorAuth>
   );
 }

@@ -67,11 +67,14 @@ pip install -r requirements-dev.txt
 export DATABASE_URL=postgresql+psycopg://usuario:clave@localhost:5432/restaurante
 uvicorn app.main:app --reload    # http://localhost:8000/api/docs
 
-# Frontend (otra terminal)
+# Frontend (otra terminal). Usa pnpm; con Node 22 alcanza con activar corepack una vez
+corepack enable
 cd frontend
-npm install
-npm run dev                      # http://localhost:5173
+pnpm install
+pnpm dev                         # http://localhost:5173
 ```
+
+El frontend usa **pnpm** como gestor de paquetes. La versión exacta está en `packageManager` de `frontend/package.json` y corepack la baja sola. Para sumar una dependencia: `pnpm add nombre` (o `pnpm add -D nombre` si es solo de desarrollo). No uses `npm install`, porque crearía un `package-lock.json` que no va en el repo.
 
 Vite reenvía `/api` (HTTP y WebSocket) al backend en el puerto 8000.
 

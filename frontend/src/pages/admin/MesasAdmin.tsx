@@ -31,13 +31,13 @@ export function MesasAdmin() {
       <PanelMesas />
       <Tarjeta titulo="Agregar mesa">
         <form onSubmit={crear} className="grid gap-2 sm:grid-cols-4">
-          <input className={campo} placeholder="Nombre o número" value={form.nombre} required maxLength={20}
+          <input aria-label="Nombre o número" className={campo} placeholder="Nombre o número" value={form.nombre} required maxLength={20}
             onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
-          <input className={campo} type="number" min="1" max="50" placeholder="Lugares" value={form.capacidad}
+          <input aria-label="Lugares" className={campo} type="number" min="1" max="50" placeholder="Lugares" value={form.capacidad}
             onChange={(e) => setForm({ ...form, capacidad: e.target.value })} />
-          <input className={campo} placeholder="Zona (Salón, Terraza…)" value={form.zona} maxLength={40}
+          <input aria-label="Zona (Salón, Terraza…)" className={campo} placeholder="Zona (Salón, Terraza…)" value={form.zona} maxLength={40}
             onChange={(e) => setForm({ ...form, zona: e.target.value })} />
-          <Boton>Agregar</Boton>
+          <Boton type="submit">Agregar</Boton>
         </form>
         {error && <div className="mt-2"><Aviso>{error}</Aviso></div>}
       </Tarjeta>

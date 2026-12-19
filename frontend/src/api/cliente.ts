@@ -13,6 +13,14 @@ export const tokenGuardado = {
   borrar: () => localStorage.removeItem(CLAVE_TOKEN),
 };
 
+/** Evento que avisa a la app que el token dejó de servir, para volver al login. */
+export const EVENTO_SESION_VENCIDA = "sesion-vencida";
+
+export function avisarSesionVencida() {
+  tokenGuardado.borrar();
+  window.dispatchEvent(new Event(EVENTO_SESION_VENCIDA));
+}
+
 export class ErrorApi extends Error {
   constructor(public estado: number, mensaje: string) {
     super(mensaje);
@@ -39,7 +47,7 @@ async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
     } catch {
       /* respuesta sin JSON */
     }
-    if (respuesta.status === 401 && token) tokenGuardado.borrar();
+    if (respuesta.status === 401 && token) avisarSesionVencida();
     throw new ErrorApi(respuesta.status, mensaje);
   }
   return respuesta.json() as Promise<T>;

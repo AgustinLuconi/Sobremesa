@@ -1,8 +1,9 @@
 import { Fragment, useState, type FormEvent } from "react";
 import { admin } from "../../api/cliente";
 import type { Insumo, Movimiento, UnidadMedida } from "../../api/tipos";
-import { Aviso, Boton, campo, Tabla, Tarjeta } from "../../components/ui";
+import { Aviso, Boton, Campo, campo, campoChico, Tabla, Tarjeta } from "../../components/ui";
 import { useEnVivo } from "../../hooks/useEnVivo";
+import { useDialogos } from "../../components/Dialogos";
 import { fecha, hora, NOMBRE_UNIDAD, numero, plata } from "../../utils/formato";
 
 const VACIO = { nombre: "", unidad: "UNIDAD" as UnidadMedida, stock_actual: "0", stock_minimo: "0", costo_unitario: "0", proveedor_id: "" };
@@ -26,9 +27,9 @@ function Ajuste({ insumo, alTerminar }: { insumo: Insumo; alTerminar: () => void
   return (
     <div className="space-y-2 bg-stone-50 p-3">
       <form onSubmit={guardar} className="flex flex-wrap items-center gap-2">
-        <input className={`${campo} w-32`} type="number" step="0.001" placeholder="+5 o -2" value={cantidad} onChange={(e) => setCantidad(e.target.value)} required />
+        <input aria-label="+5 o -2" className={`${campo} w-32`} type="number" step="0.001" placeholder="+5 o -2" value={cantidad} onChange={(e) => setCantidad(e.target.value)} required />
         <input className={`${campo} w-64`} value={motivo} onChange={(e) => setMotivo(e.target.value)} minLength={3} required />
-        <Boton>Ajustar</Boton>
+        <Boton type="submit">Ajustar</Boton>
         <Boton type="button" variante="secundario" onClick={() => admin.movimientos(insumo.id).then(setMovimientos)}>Ver movimientos</Boton>
         <Boton type="button" variante="secundario" onClick={alTerminar}>Cerrar</Boton>
       </form>
@@ -76,12 +77,14 @@ export function InsumosAdmin() {
     }
   };
 
+  const { avisar } = useDialogos();
+
   const editar = async (insumo: Insumo, cambios: Partial<Insumo>) => {
     try {
       await admin.editarInsumo(insumo.id, cambios);
       recargar();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "No se pudo guardar");
+      await avisar("No se pudo guardar", err instanceof Error ? err.message : undefined);
     }
   };
 
@@ -89,18 +92,28 @@ export function InsumosAdmin() {
     <div className="space-y-4">
       {error && <Aviso>{error}</Aviso>}
       <Tarjeta titulo="Nuevo insumo">
-        <form onSubmit={crear} className="grid gap-2 md:grid-cols-7">
-          <input className={`${campo} md:col-span-2`} placeholder="Nombre" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} required minLength={2} />
-          <select className={campo} value={form.unidad} onChange={(e) => setForm({ ...form, unidad: e.target.value as UnidadMedida })}>
-            {Object.entries(NOMBRE_UNIDAD).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-          </select>
-          <input className={campo} type="number" min="0" step="0.001" title="Stock actual" placeholder="Stock" value={form.stock_actual} onChange={(e) => setForm({ ...form, stock_actual: e.target.value })} />
-          <input className={campo} type="number" min="0" step="0.001" title="Stock mínimo" placeholder="Mínimo" value={form.stock_minimo} onChange={(e) => setForm({ ...form, stock_minimo: e.target.value })} />
-          <select className={campo} value={form.proveedor_id} onChange={(e) => setForm({ ...form, proveedor_id: e.target.value })}>
-            <option value="">Sin proveedor</option>
-            {proveedores.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-          </select>
-          <Boton>Agregar</Boton>
+        <form onSubmit={crear} className="grid items-end gap-3 sm:grid-cols-2 md:grid-cols-7">
+          <Campo etiqueta="Nombre" className="sm:col-span-2">
+            <input className={campo} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} required minLength={2} />
+          </Campo>
+          <Campo etiqueta="Unidad">
+            <select className={campo} value={form.unidad} onChange={(e) => setForm({ ...form, unidad: e.target.value as UnidadMedida })}>
+              {Object.entries(NOMBRE_UNIDAD).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+            </select>
+          </Campo>
+          <Campo etiqueta="Stock actual">
+            <input className={campo} type="number" inputMode="decimal" min="0" step="0.001" value={form.stock_actual} onChange={(e) => setForm({ ...form, stock_actual: e.target.value })} />
+          </Campo>
+          <Campo etiqueta="Stock mínimo">
+            <input className={campo} type="number" inputMode="decimal" min="0" step="0.001" value={form.stock_minimo} onChange={(e) => setForm({ ...form, stock_minimo: e.target.value })} />
+          </Campo>
+          <Campo etiqueta="Proveedor">
+            <select className={campo} value={form.proveedor_id} onChange={(e) => setForm({ ...form, proveedor_id: e.target.value })}>
+              <option value="">Sin proveedor</option>
+              {proveedores.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            </select>
+          </Campo>
+          <Boton type="submit">Agregar</Boton>
         </form>
         {errorForm && <div className="mt-2"><Aviso>{errorForm}</Aviso></div>}
       </Tarjeta>
@@ -123,7 +136,8 @@ export function InsumosAdmin() {
               </td>
               <td className="p-3">
                 <input
-                  className="w-20 rounded border border-stone-300 px-2 py-1"
+                  aria-label={`Stock mínimo de ${i.nombre}`}
+                  className={`${campoChico} w-24`}
                   type="number"
                   min="0"
                   step="0.001"
@@ -135,8 +149,8 @@ export function InsumosAdmin() {
               <td className="p-3">{nombreProveedor(i.proveedor_id)}</td>
               <td className="p-3 text-right">
                 <div className="flex justify-end gap-2">
-                  <Boton variante="secundario" className="px-2 py-1" onClick={() => setAbierto(abierto === i.id ? null : i.id)}>Ajustar</Boton>
-                  <Boton variante="secundario" className="px-2 py-1" onClick={() => editar(i, { activo: !i.activo })}>
+                  <Boton variante="secundario" tamano="sm" onClick={() => setAbierto(abierto === i.id ? null : i.id)}>Ajustar</Boton>
+                  <Boton variante="secundario" tamano="sm" onClick={() => editar(i, { activo: !i.activo })}>
                     {i.activo ? "Dar de baja" : "Reactivar"}
                   </Boton>
                 </div>

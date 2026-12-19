@@ -108,20 +108,20 @@ export function MenuAdmin() {
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Tarjeta titulo="Nuevo producto">
           <form onSubmit={crearProducto} className="grid gap-2 md:grid-cols-5">
-            <input className={campo} placeholder="Nombre" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} required minLength={2} />
-            <input className={`${campo} md:col-span-2`} placeholder="Descripción" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} />
-            <input className={campo} type="number" min="0.01" step="0.01" placeholder="Precio" value={form.precio} onChange={(e) => setForm({ ...form, precio: e.target.value })} required />
+            <input aria-label="Nombre" className={campo} placeholder="Nombre" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} required minLength={2} />
+            <input aria-label="Descripción" className={`${campo} md:col-span-2`} placeholder="Descripción" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} />
+            <input aria-label="Precio" className={campo} type="number" min="0.01" step="0.01" placeholder="Precio" value={form.precio} onChange={(e) => setForm({ ...form, precio: e.target.value })} required />
             <select className={campo} value={form.categoria_id} onChange={(e) => setForm({ ...form, categoria_id: e.target.value })}>
               <option value="">Sin categoría</option>
               {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
-            <Boton className="md:col-span-5">Agregar al menú</Boton>
+            <Boton type="submit" className="md:col-span-5">Agregar al menú</Boton>
           </form>
         </Tarjeta>
         <Tarjeta titulo="Nueva categoría">
           <form onSubmit={crearCategoria} className="flex gap-2">
-            <input className={campo} placeholder="Ej: Postres" value={nuevaCategoria} onChange={(e) => setNuevaCategoria(e.target.value)} required minLength={2} />
-            <Boton>Crear</Boton>
+            <input aria-label="Ej: Postres" className={campo} placeholder="Ej: Postres" value={nuevaCategoria} onChange={(e) => setNuevaCategoria(e.target.value)} required minLength={2} />
+            <Boton type="submit">Crear</Boton>
           </form>
         </Tarjeta>
       </div>
