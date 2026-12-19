@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useAuth } from "../auth/AuthContext";
 
-const NOMBRE_ROL = { CLIENTE: "Cliente", RECEPCION: "Recepción", COCINA: "Cocina" };
+const NOMBRE_ROL = { CLIENTE: "Cliente", RECEPCION: "Recepción", COCINA: "Cocina", ADMIN: "Administración" };
 
 export function Layout({ titulo, conectado, children }: { titulo: string; conectado?: boolean; children: ReactNode }) {
   const { usuario, salir } = useAuth();

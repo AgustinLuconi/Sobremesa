@@ -19,6 +19,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-cambiar-esta-clave-en-produccion}
       CORS_ORIGINS: http://localhost:8080
       SEED_DEMO: ${SEED_DEMO:-true}
+      ENTORNO: ${ENTORNO:-desarrollo}
     depends_on:
       db:
         condition: service_healthy

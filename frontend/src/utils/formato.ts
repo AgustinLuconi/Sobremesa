@@ -56,3 +56,30 @@ export function sonar() {
     /* el navegador no deja reproducir sonido todavía */
   }
 }
+
+export const NOMBRE_UNIDAD = { UNIDAD: "u.", KG: "kg", G: "g", LITRO: "l", ML: "ml" } as const;
+
+export const NOMBRE_CATEGORIA_GASTO = {
+  ALQUILER: "Alquiler",
+  SERVICIOS: "Servicios",
+  SUELDOS: "Sueldos",
+  IMPUESTOS: "Impuestos",
+  MANTENIMIENTO: "Mantenimiento",
+  OTROS: "Otros",
+} as const;
+
+/** Cantidad sin ceros de más: "4.000" → "4", "0.250" → "0,25" */
+export const numero = (valor: string | number) =>
+  Number(valor).toLocaleString("es-AR", { maximumFractionDigits: 3 });
+
+export const fecha = (iso: string) =>
+  new Date(fechaUtc(iso)).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+/** Hoy en formato AAAA-MM-DD según la hora local del navegador */
+export function hoyIso(desplazamientoDias = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + desplazamientoDias);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export const primerDiaDelMes = () => `${hoyIso().slice(0, 8)}01`;

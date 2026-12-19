@@ -62,3 +62,37 @@ export function Aviso({ tipo = "error", children }: { tipo?: "error" | "ok"; chi
   const estilo = tipo === "error" ? "bg-red-50 text-red-800 border-red-200" : "bg-emerald-50 text-emerald-800 border-emerald-200";
   return <div className={`rounded-lg border px-3 py-2 text-sm ${estilo}`}>{children}</div>;
 }
+
+export const campo = "w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm";
+
+export function Tarjeta({ titulo, children, className = "" }: { titulo?: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-stone-200 ${className}`}>
+      {titulo && <h3 className="mb-3 font-semibold">{titulo}</h3>}
+      {children}
+    </section>
+  );
+}
+
+export function Dato({ titulo, valor, tono = "normal" }: { titulo: string; valor: ReactNode; tono?: "normal" | "bien" | "mal" | "alerta" }) {
+  const color = { normal: "text-stone-900", bien: "text-emerald-700", mal: "text-red-700", alerta: "text-orange-700" }[tono];
+  return (
+    <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
+      <p className="text-xs uppercase tracking-wide text-stone-500">{titulo}</p>
+      <p className={`mt-1 text-2xl font-bold ${color}`}>{valor}</p>
+    </div>
+  );
+}
+
+export function Tabla({ encabezados, children }: { encabezados: string[]; children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-stone-200">
+      <table className="w-full text-sm">
+        <thead className="bg-stone-50 text-left text-stone-500">
+          <tr>{encabezados.map((e) => <th key={e} className="whitespace-nowrap p-3 font-medium">{e}</th>)}</tr>
+        </thead>
+        <tbody className="[&>tr]:border-t">{children}</tbody>
+      </table>
+    </div>
+  );
+}

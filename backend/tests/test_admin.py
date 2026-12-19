@@ -239,3 +239,13 @@ def test_admin_recibe_avisos_en_vivo(client, headers, tokens, proveedor, insumo,
         assert admin.receive_json()["evento"] == "pedido_creado"
         # Recepción no recibe los avisos administrativos, solo el pedido
         assert recepcion.receive_json()["evento"] == "pedido_creado"
+
+
+def test_desactivar_usuario_corta_su_conexion_en_vivo(client, headers, tokens, usuarios):
+    from starlette.websockets import WebSocketDisconnect
+
+    with client.websocket_connect(f"/api/ws?token={tokens['cocina']}") as cocina:
+        cocina.receive_json()
+        client.patch(f"/api/admin/usuarios/{usuarios['cocina'].id}", headers=headers["admin"], json={"activo": False})
+        with pytest.raises(WebSocketDisconnect):
+            cocina.receive_json()

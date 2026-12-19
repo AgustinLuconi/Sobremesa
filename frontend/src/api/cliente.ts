@@ -1,4 +1,7 @@
-import type { EstadoPedido, MetodoPago, Pedido, Producto, Categoria, TipoPedido, Token, Usuario } from "./tipos";
+import type {
+  CategoriaGasto, Compra, EstadoCompra, EstadoPedido, Gasto, Insumo, MetodoPago, Movimiento, Pedido, Producto,
+  Categoria, Proveedor, RecetaItem, Resumen, Rol, TipoPedido, Token, UnidadMedida, Usuario, UsuarioAdmin,
+} from "./tipos";
 
 const CLAVE_TOKEN = "restaurante_token";
 
@@ -24,6 +27,7 @@ async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
       ...opciones.headers,
     },
   });
+  if (respuesta.status === 204) return undefined as T;
   if (!respuesta.ok) {
     let mensaje = `Error ${respuesta.status}`;
     try {
@@ -39,7 +43,16 @@ async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   return respuesta.json() as Promise<T>;
 }
 
-const post = <T>(ruta: string, cuerpo: unknown) => pedir<T>(ruta, { method: "POST", body: JSON.stringify(cuerpo) });
+const post = <T>(ruta: string, cuerpo?: unknown) =>
+  pedir<T>(ruta, { method: "POST", body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+const patch = <T>(ruta: string, cuerpo: unknown) => pedir<T>(ruta, { method: "PATCH", body: JSON.stringify(cuerpo) });
+const put = <T>(ruta: string, cuerpo: unknown) => pedir<T>(ruta, { method: "PUT", body: JSON.stringify(cuerpo) });
+
+function query(params: Record<string, string | number | boolean | undefined | null>) {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => v !== undefined && v !== null && v !== "" && q.set(k, String(v)));
+  return q.toString();
+}
 
 export interface NuevoPedido {
   items: { producto_id: number; cantidad: number; notas: string }[];
@@ -57,8 +70,9 @@ export const api = {
 
   categorias: () => pedir<Categoria[]>("/categorias"),
   productos: (soloDisponibles = false) => pedir<Producto[]>(`/productos?solo_disponibles=${soloDisponibles}`),
-  editarProducto: (id: number, cambios: Partial<Pick<Producto, "precio" | "disponible" | "nombre" | "descripcion">>) =>
-    pedir<Producto>(`/productos/${id}`, { method: "PATCH", body: JSON.stringify(cambios) }),
+  editarProducto: (id: number, cambios: Partial<Omit<Producto, "id">>) => patch<Producto>(`/productos/${id}`, cambios),
+  crearProducto: (datos: Omit<Producto, "id">) => post<Producto>("/productos", datos),
+  crearCategoria: (nombre: string, orden = 0) => post<Categoria>("/categorias", { nombre, orden }),
 
   pedidos: (filtros: { activos?: boolean; estados?: EstadoPedido[]; limite?: number } = {}) => {
     const params = new URLSearchParams();
@@ -72,4 +86,48 @@ export const api = {
     post<Pedido>(`/pedidos/${id}/estado`, { estado, motivo }),
   cobrar: (id: number, metodo: MetodoPago, monto: string, referencia?: string) =>
     post<{ pedido: Pedido; vuelto: string }>(`/pedidos/${id}/pagos`, { metodo, monto, referencia: referencia || null }),
+};
+
+export interface NuevaCompra {
+  proveedor_id: number;
+  items: { insumo_id: number; cantidad: string; costo_unitario: string }[];
+  numero_factura?: string;
+  notas?: string;
+  recibida?: boolean;
+}
+
+export const admin = {
+  resumen: (desde?: string, hasta?: string) => pedir<Resumen>(`/admin/resumen?${query({ desde, hasta })}`),
+
+  usuarios: () => pedir<UsuarioAdmin[]>("/admin/usuarios"),
+  crearUsuario: (datos: { nombre: string; email: string; password: string; rol: Rol }) =>
+    post<UsuarioAdmin>("/admin/usuarios", datos),
+  editarUsuario: (id: number, cambios: Partial<{ nombre: string; rol: Rol; activo: boolean; password: string }>) =>
+    patch<UsuarioAdmin>(`/admin/usuarios/${id}`, cambios),
+
+  proveedores: () => pedir<Proveedor[]>("/admin/proveedores"),
+  crearProveedor: (datos: Partial<Proveedor> & { nombre: string }) => post<Proveedor>("/admin/proveedores", datos),
+  editarProveedor: (id: number, cambios: Partial<Proveedor>) => patch<Proveedor>(`/admin/proveedores/${id}`, cambios),
+
+  insumos: () => pedir<Insumo[]>("/admin/insumos"),
+  crearInsumo: (datos: { nombre: string; unidad: UnidadMedida; stock_actual: string; stock_minimo: string; costo_unitario: string; proveedor_id: number | null }) =>
+    post<Insumo>("/admin/insumos", datos),
+  editarInsumo: (id: number, cambios: Partial<Insumo>) => patch<Insumo>(`/admin/insumos/${id}`, cambios),
+  ajustarStock: (id: number, cantidad: string, motivo: string) => post<Insumo>(`/admin/insumos/${id}/ajuste`, { cantidad, motivo }),
+  movimientos: (id: number) => pedir<Movimiento[]>(`/admin/insumos/${id}/movimientos`),
+
+  receta: (productoId: number) => pedir<RecetaItem[]>(`/admin/productos/${productoId}/receta`),
+  guardarReceta: (productoId: number, items: { insumo_id: number; cantidad: string }[]) =>
+    put<RecetaItem[]>(`/admin/productos/${productoId}/receta`, items),
+
+  compras: (filtros: { estado?: EstadoCompra; pagada?: boolean } = {}) => pedir<Compra[]>(`/admin/compras?${query(filtros)}`),
+  crearCompra: (datos: NuevaCompra) => post<Compra>("/admin/compras", datos),
+  recibirCompra: (id: number) => post<Compra>(`/admin/compras/${id}/recibir`),
+  anularCompra: (id: number) => post<Compra>(`/admin/compras/${id}/anular`),
+  pagarCompra: (id: number) => post<Compra>(`/admin/compras/${id}/pagar`),
+
+  gastos: (desde?: string, hasta?: string) => pedir<Gasto[]>(`/admin/gastos?${query({ desde, hasta })}`),
+  crearGasto: (datos: { categoria: CategoriaGasto; descripcion: string; monto: string; fecha?: string; proveedor_id?: number | null }) =>
+    post<Gasto>("/admin/gastos", datos),
+  borrarGasto: (id: number) => pedir<void>(`/admin/gastos/${id}`, { method: "DELETE" }),
 };

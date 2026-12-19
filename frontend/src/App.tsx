@@ -7,6 +7,7 @@ import { Cliente } from "./pages/Cliente";
 import { Cocina } from "./pages/Cocina";
 import { Ingreso } from "./pages/Ingreso";
 import { Recepcion } from "./pages/Recepcion";
+import { Admin } from "./pages/admin/Admin";
 
 function Protegida({ rol, children }: { rol: Rol; children: ReactNode }) {
   const { usuario, cargando } = useAuth();
@@ -26,6 +27,7 @@ function Rutas() {
         <Route path="/cliente" element={<Protegida rol="CLIENTE"><Cliente /></Protegida>} />
         <Route path="/recepcion" element={<Protegida rol="RECEPCION"><Recepcion /></Protegida>} />
         <Route path="/cocina" element={<Protegida rol="COCINA"><Cocina /></Protegida>} />
+        <Route path="/admin" element={<Protegida rol="ADMIN"><Admin /></Protegida>} />
         <Route path="*" element={<Navigate to={usuario ? rutaInicio(usuario) : "/login"} replace />} />
       </Routes>
     </ProveedorTiempoReal>

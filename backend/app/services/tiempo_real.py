@@ -38,6 +38,15 @@ class GestorConexiones:
     def desconectar(self, conexion: Conexion) -> None:
         self.conexiones.discard(conexion)
 
+    async def cerrar_de_usuario(self, usuario_id: int) -> None:
+        """Corta las conexiones abiertas de un usuario (por ejemplo, al desactivarlo)."""
+        for conexion in [c for c in list(self.conexiones) if c.usuario_id == usuario_id]:
+            self.desconectar(conexion)
+            try:
+                await conexion.websocket.close(code=1008)
+            except Exception:  # noqa: BLE001 - la conexión ya puede estar cerrada
+                pass
+
     @staticmethod
     def le_interesa(conexion: Conexion, pedido: dict, estado_anterior: str | None) -> bool:
         if conexion.rol in (Rol.RECEPCION, Rol.ADMIN):

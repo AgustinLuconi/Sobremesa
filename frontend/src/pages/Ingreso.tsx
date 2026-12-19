@@ -8,6 +8,7 @@ const DEMOS = [
   { rol: "Cliente", email: "cliente@demo.com" },
   { rol: "Recepción", email: "recepcion@demo.com" },
   { rol: "Cocina", email: "cocina@demo.com" },
+  { rol: "Admin", email: "admin@demo.com" },
 ];
 
 export function Ingreso({ modo }: { modo: "login" | "registro" }) {
@@ -73,7 +74,7 @@ export function Ingreso({ modo }: { modo: "login" | "registro" }) {
         {modo === "login" && (
           <div className="space-y-2 border-t pt-4">
             <p className="text-center text-xs text-stone-500">Cuentas de prueba (contraseña demo1234)</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {DEMOS.map((d) => (
                 <Boton
                   key={d.email}

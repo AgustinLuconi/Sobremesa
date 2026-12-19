@@ -47,5 +47,5 @@ export function useAuth() {
 }
 
 export function rutaInicio(usuario: Usuario) {
-  return { CLIENTE: "/cliente", RECEPCION: "/recepcion", COCINA: "/cocina" }[usuario.rol];
+  return { CLIENTE: "/cliente", RECEPCION: "/recepcion", COCINA: "/cocina", ADMIN: "/admin" }[usuario.rol];
 }

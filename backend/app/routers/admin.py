@@ -99,6 +99,9 @@ def editar_usuario(usuario_id: int, datos: UsuarioAdminEditar, session: SessionD
     session.add(usuario)
     session.commit()
     session.refresh(usuario)
+    if not usuario.activo or datos.rol is not None or datos.password:
+        # Si se desactiva, cambia de rol o de clave, se corta su conexión en vivo para que vuelva a entrar
+        tareas.add_task(gestor.cerrar_de_usuario, usuario.id)
     _avisar(tareas, "usuarios_actualizados")
     return usuario
 
