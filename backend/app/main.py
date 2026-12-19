@@ -6,12 +6,13 @@ from sqlmodel import Session
 
 from app.config import settings
 from app.database import engine, init_db
-from app.routers import auth, menu, pedidos, ws
+from app.routers import admin, auth, menu, pedidos, ws
 from app.seed import cargar_demo
 
 
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
+    settings.validar()
     init_db()
     if settings.seed_demo:
         with Session(engine) as session:
@@ -36,7 +37,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for router in (auth.router, menu.router, pedidos.router, ws.router):
+for router in (auth.router, menu.router, pedidos.router, admin.router, ws.router):
     app.include_router(router, prefix="/api")
 
 

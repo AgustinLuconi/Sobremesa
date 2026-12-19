@@ -4,6 +4,7 @@ import os
 # Para correrlos contra PostgreSQL: TEST_DATABASE_URL=postgresql+psycopg://... pytest
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite://")
 os.environ["SEED_DEMO"] = "false"
+os.environ["BCRYPT_ROUNDS"] = "4"
 
 from decimal import Decimal  # noqa: E402
 
@@ -16,10 +17,13 @@ from app.database import engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Categoria, Producto, Rol, Usuario  # noqa: E402
 from app.security import crear_token, hashear_password  # noqa: E402
+from app.services.intentos import limite_por_email, limite_por_ip  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def base_limpia():
+    limite_por_email.reiniciar()
+    limite_por_ip.reiniciar()
     SQLModel.metadata.drop_all(engine)
     SQLModel.metadata.create_all(engine)
     yield
@@ -54,6 +58,7 @@ def usuarios(session):
         "otro_cliente": _crear_usuario(session, "otro@test.com", Rol.CLIENTE),
         "recepcion": _crear_usuario(session, "recepcion@test.com", Rol.RECEPCION),
         "cocina": _crear_usuario(session, "cocina@test.com", Rol.COCINA),
+        "admin": _crear_usuario(session, "admin@test.com", Rol.ADMIN),
     }
 
 

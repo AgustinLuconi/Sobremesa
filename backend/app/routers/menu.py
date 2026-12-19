@@ -9,7 +9,7 @@ from app.security import SessionDep, requiere_rol
 from app.services.tiempo_real import gestor
 
 router = APIRouter(tags=["menú"])
-Recepcion = Annotated[Usuario, Depends(requiere_rol(Rol.RECEPCION))]
+Recepcion = Annotated[Usuario, Depends(requiere_rol(Rol.RECEPCION, Rol.ADMIN))]
 
 
 @router.get("/categorias", response_model=list[CategoriaLeer])

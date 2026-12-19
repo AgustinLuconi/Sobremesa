@@ -31,8 +31,16 @@ class SinPermiso(Exception):
     pass
 
 
-def validar_transicion(desde: E, hacia: E, rol: Rol) -> None:
+def _roles(desde: E, hacia: E) -> set[Rol] | None:
     roles = TRANSICIONES.get((desde, hacia))
+    if roles is not None and Rol.RECEPCION in roles:
+        # El admin puede hacer todo lo que hace recepción
+        return roles | {Rol.ADMIN}
+    return roles
+
+
+def validar_transicion(desde: E, hacia: E, rol: Rol) -> None:
+    roles = _roles(desde, hacia)
     if roles is None:
         raise TransicionInvalida(f"No se puede pasar de {desde.value} a {hacia.value}")
     if rol not in roles:
@@ -40,4 +48,4 @@ def validar_transicion(desde: E, hacia: E, rol: Rol) -> None:
 
 
 def siguientes_estados(desde: E, rol: Rol) -> list[E]:
-    return [hacia for (d, hacia), roles in TRANSICIONES.items() if d == desde and rol in roles]
+    return [hacia for (d, hacia) in TRANSICIONES if d == desde and rol in (_roles(d, hacia) or set())]

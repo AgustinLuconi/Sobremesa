@@ -4,6 +4,9 @@ from sqlmodel import Session, select
 
 from app.models import (
     CambioEstado,
+    Insumo,
+    MovimientoStock,
+    RecetaItem,
     EstadoPago,
     EstadoPedido,
     ItemPedido,
@@ -111,6 +114,29 @@ def crear_pedido(session: Session, datos: PedidoCrear, usuario: Usuario) -> Pedi
     return pedido
 
 
+def consumir_insumos(session: Session, pedido: Pedido, usuario: Usuario) -> bool:
+    """Descuenta del stock lo que usa cada producto según su receta.
+
+    Se permite quedar en negativo: la comida ya se está haciendo y el panel de admin
+    lo muestra como faltante para corregir con un ajuste o una compra.
+    Devuelve True si se movió algo de stock.
+    """
+    productos = {i.producto_id: i.cantidad for i in pedido.items}
+    if not productos:
+        return False
+    usos: dict[int, Decimal] = {}
+    for receta in session.exec(select(RecetaItem).where(RecetaItem.producto_id.in_(productos))).all():
+        usos[receta.insumo_id] = usos.get(receta.insumo_id, CERO) + receta.cantidad * productos[receta.producto_id]
+    if not usos:
+        return False
+    for insumo in session.exec(select(Insumo).where(Insumo.id.in_(usos)).with_for_update()).all():
+        insumo.stock_actual -= usos[insumo.id]
+        session.add(insumo)
+        session.add(MovimientoStock(insumo_id=insumo.id, cantidad=-usos[insumo.id],
+                                    motivo=f"Pedido #{pedido.id}", usuario_id=usuario.id))
+    return True
+
+
 def cambiar_estado(
     session: Session, pedido_id: int, nuevo: EstadoPedido, usuario: Usuario, motivo: str | None = None
 ) -> tuple[Pedido, EstadoPedido]:
@@ -135,6 +161,9 @@ def cambiar_estado(
                              es_reembolso=True, registrado_por_id=usuario.id,
                              referencia="Devolución por cancelación"))
             pedido.estado_pago = EstadoPago.REEMBOLSADO
+
+    if nuevo == EstadoPedido.EN_PREPARACION:
+        consumir_insumos(session, pedido, usuario)
 
     pedido.estado = nuevo
     pedido.actualizado_en = ahora()

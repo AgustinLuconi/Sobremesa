@@ -9,5 +9,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 
 EXPOSE 8000
-# Un solo worker: los avisos en tiempo real viven en memoria del proceso
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# Un solo worker: los avisos en tiempo real viven en memoria del proceso.
+# El backend solo es accesible a través de nginx, por eso se confía en sus encabezados X-Forwarded-*
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

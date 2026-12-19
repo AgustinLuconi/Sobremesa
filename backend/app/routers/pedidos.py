@@ -11,7 +11,7 @@ from app.services.estados import ESTADOS_COCINA, ESTADOS_FINALES, SinPermiso, Tr
 from app.services.tiempo_real import gestor
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
-Recepcion = Annotated[Usuario, Depends(requiere_rol(Rol.RECEPCION))]
+Recepcion = Annotated[Usuario, Depends(requiere_rol(Rol.RECEPCION, Rol.ADMIN))]
 ClienteORecepcion = Annotated[Usuario, Depends(requiere_rol(Rol.CLIENTE, Rol.RECEPCION))]
 
 
@@ -59,7 +59,7 @@ def listar(
 def detalle(pedido_id: int, session: SessionDep, usuario: UsuarioActual):
     pedido = session.get(Pedido, pedido_id)
     visible = pedido is not None and (
-        usuario.rol == Rol.RECEPCION
+        usuario.rol in (Rol.RECEPCION, Rol.ADMIN)
         or (usuario.rol == Rol.CLIENTE and pedido.cliente_id == usuario.id)
         or (usuario.rol == Rol.COCINA and pedido.estado in ESTADOS_COCINA)
     )
@@ -76,6 +76,8 @@ def cambiar_estado(pedido_id: int, datos: CambiarEstado, session: SessionDep, us
     except (servicio.ErrorNegocio, TransicionInvalida, SinPermiso) as e:
         raise _error(e)
     tareas.add_task(gestor.avisar_pedido, "estado_cambiado", servicio.a_dict(pedido), anterior.value)
+    if pedido.estado == EstadoPedido.EN_PREPARACION:
+        tareas.add_task(gestor.avisar_admin, "stock_actualizado", {})
     return servicio.a_leer(pedido)
 
 

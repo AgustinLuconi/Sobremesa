@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
 
-from sqlalchemy import Column, Numeric
+from sqlalchemy import Column, DateTime, Numeric
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -10,10 +10,14 @@ def ahora() -> datetime:
     return datetime.now(timezone.utc)
 
 
+CON_ZONA = DateTime(timezone=True)
+
+
 class Rol(str, Enum):
     CLIENTE = "CLIENTE"
     RECEPCION = "RECEPCION"
     COCINA = "COCINA"
+    ADMIN = "ADMIN"
 
 
 class EstadoPedido(str, Enum):
@@ -46,7 +50,11 @@ class MetodoPago(str, Enum):
 
 
 def dinero() -> Column:
-    return Column(Numeric(10, 2), nullable=False)
+    return Column(Numeric(12, 2), nullable=False)
+
+
+def cantidad() -> Column:
+    return Column(Numeric(12, 3), nullable=False)
 
 
 class Usuario(SQLModel, table=True):
@@ -58,7 +66,7 @@ class Usuario(SQLModel, table=True):
     password_hash: str
     rol: Rol = Field(default=Rol.CLIENTE)
     activo: bool = True
-    creado_en: datetime = Field(default_factory=ahora)
+    creado_en: datetime = Field(default_factory=ahora, sa_type=CON_ZONA)
 
 
 class Categoria(SQLModel, table=True):
@@ -94,8 +102,8 @@ class Pedido(SQLModel, table=True):
     total: Decimal = Field(sa_column=dinero())
     creado_por_id: int | None = Field(default=None, foreign_key="usuarios.id")
     motivo_cancelacion: str | None = Field(default=None, max_length=300)
-    creado_en: datetime = Field(default_factory=ahora, index=True)
-    actualizado_en: datetime = Field(default_factory=ahora)
+    creado_en: datetime = Field(default_factory=ahora, index=True, sa_type=CON_ZONA)
+    actualizado_en: datetime = Field(default_factory=ahora, sa_type=CON_ZONA)
 
     items: list["ItemPedido"] = Relationship(
         back_populates="pedido", sa_relationship_kwargs={"lazy": "selectin", "order_by": "ItemPedido.id"}
@@ -132,7 +140,7 @@ class Pago(SQLModel, table=True):
     referencia: str | None = Field(default=None, max_length=120)
     es_reembolso: bool = False
     registrado_por_id: int = Field(foreign_key="usuarios.id")
-    creado_en: datetime = Field(default_factory=ahora)
+    creado_en: datetime = Field(default_factory=ahora, sa_type=CON_ZONA)
 
     pedido: Pedido = Relationship(back_populates="pagos")
 
@@ -145,6 +153,127 @@ class CambioEstado(SQLModel, table=True):
     desde: EstadoPedido | None = None
     hacia: EstadoPedido
     usuario_id: int | None = Field(default=None, foreign_key="usuarios.id")
-    creado_en: datetime = Field(default_factory=ahora)
+    creado_en: datetime = Field(default_factory=ahora, sa_type=CON_ZONA)
 
     pedido: Pedido = Relationship(back_populates="historial")
+
+
+# --- Parte administrativa ---
+class UnidadMedida(str, Enum):
+    UNIDAD = "UNIDAD"
+    KG = "KG"
+    G = "G"
+    LITRO = "LITRO"
+    ML = "ML"
+
+
+class EstadoCompra(str, Enum):
+    PEDIDA = "PEDIDA"        # se le pidió al proveedor
+    RECIBIDA = "RECIBIDA"    # llegó la mercadería y se sumó al stock
+    ANULADA = "ANULADA"
+
+
+class CategoriaGasto(str, Enum):
+    ALQUILER = "ALQUILER"
+    SERVICIOS = "SERVICIOS"      # luz, gas, agua, internet
+    SUELDOS = "SUELDOS"
+    IMPUESTOS = "IMPUESTOS"
+    MANTENIMIENTO = "MANTENIMIENTO"
+    OTROS = "OTROS"
+
+
+class Proveedor(SQLModel, table=True):
+    __tablename__ = "proveedores"
+
+    id: int | None = Field(default=None, primary_key=True)
+    nombre: str = Field(max_length=120, unique=True)
+    cuit: str | None = Field(default=None, max_length=13)
+    rubro: str = Field(default="", max_length=80)
+    telefono: str | None = Field(default=None, max_length=40)
+    email: str | None = Field(default=None, max_length=255)
+    direccion: str | None = Field(default=None, max_length=200)
+    notas: str = Field(default="", max_length=500)
+    activo: bool = True
+    creado_en: datetime = Field(default_factory=ahora, sa_type=CON_ZONA)
+
+
+class Insumo(SQLModel, table=True):
+    __tablename__ = "insumos"
+
+    id: int | None = Field(default=None, primary_key=True)
+    nombre: str = Field(max_length=120, unique=True)
+    unidad: UnidadMedida = Field(default=UnidadMedida.UNIDAD)
+    stock_actual: Decimal = Field(default=Decimal("0"), sa_column=cantidad())
+    stock_minimo: Decimal = Field(default=Decimal("0"), sa_column=cantidad())
+    costo_unitario: Decimal = Field(default=Decimal("0"), sa_column=dinero())  # último costo de compra
+    proveedor_id: int | None = Field(default=None, foreign_key="proveedores.id")
+    activo: bool = True
+
+
+class MovimientoStock(SQLModel, table=True):
+    """Cada entrada o salida de un insumo: compras, ajustes de inventario, mermas."""
+
+    __tablename__ = "movimientos_stock"
+
+    id: int | None = Field(default=None, primary_key=True)
+    insumo_id: int = Field(foreign_key="insumos.id", index=True)
+    cantidad: Decimal = Field(sa_column=cantidad())  # positiva entra, negativa sale
+    motivo: str = Field(max_length=200)
+    compra_id: int | None = Field(default=None, foreign_key="compras.id")
+    usuario_id: int | None = Field(default=None, foreign_key="usuarios.id")
+    creado_en: datetime = Field(default_factory=ahora, sa_type=CON_ZONA)
+
+
+class Compra(SQLModel, table=True):
+    __tablename__ = "compras"
+
+    id: int | None = Field(default=None, primary_key=True)
+    proveedor_id: int = Field(foreign_key="proveedores.id", index=True)
+    estado: EstadoCompra = Field(default=EstadoCompra.PEDIDA)
+    numero_factura: str | None = Field(default=None, max_length=40)
+    total: Decimal = Field(sa_column=dinero())
+    pagada: bool = False
+    fecha_pago: datetime | None = Field(default=None, sa_type=CON_ZONA)
+    notas: str = Field(default="", max_length=500)
+    creado_por_id: int | None = Field(default=None, foreign_key="usuarios.id")
+    creado_en: datetime = Field(default_factory=ahora, index=True, sa_type=CON_ZONA)
+    recibida_en: datetime | None = Field(default=None, sa_type=CON_ZONA)
+
+    items: list["ItemCompra"] = Relationship(
+        back_populates="compra", sa_relationship_kwargs={"lazy": "selectin", "order_by": "ItemCompra.id"}
+    )
+
+
+class ItemCompra(SQLModel, table=True):
+    __tablename__ = "items_compra"
+
+    id: int | None = Field(default=None, primary_key=True)
+    compra_id: int = Field(foreign_key="compras.id", index=True)
+    insumo_id: int = Field(foreign_key="insumos.id")
+    nombre_insumo: str = Field(max_length=120)
+    cantidad: Decimal = Field(sa_column=cantidad())
+    costo_unitario: Decimal = Field(sa_column=dinero())
+
+    compra: Compra = Relationship(back_populates="items")
+
+
+class Gasto(SQLModel, table=True):
+    __tablename__ = "gastos"
+
+    id: int | None = Field(default=None, primary_key=True)
+    categoria: CategoriaGasto
+    descripcion: str = Field(max_length=200)
+    monto: Decimal = Field(sa_column=dinero())
+    fecha: datetime = Field(default_factory=ahora, index=True, sa_type=CON_ZONA)
+    proveedor_id: int | None = Field(default=None, foreign_key="proveedores.id")
+    registrado_por_id: int | None = Field(default=None, foreign_key="usuarios.id")
+
+
+class RecetaItem(SQLModel, table=True):
+    """Cuánto de cada insumo usa un producto. Se descuenta del stock cuando cocina empieza el pedido."""
+
+    __tablename__ = "recetas"
+
+    producto_id: int = Field(foreign_key="productos.id", primary_key=True)
+    insumo_id: int = Field(foreign_key="insumos.id", primary_key=True)
+    cantidad: Decimal = Field(sa_column=cantidad())

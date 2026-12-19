@@ -40,7 +40,7 @@ class GestorConexiones:
 
     @staticmethod
     def le_interesa(conexion: Conexion, pedido: dict, estado_anterior: str | None) -> bool:
-        if conexion.rol == Rol.RECEPCION:
+        if conexion.rol in (Rol.RECEPCION, Rol.ADMIN):
             return True
         if conexion.rol == Rol.COCINA:
             estados = {e.value for e in ESTADOS_COCINA}
@@ -57,6 +57,12 @@ class GestorConexiones:
             if isinstance(resultado, Exception):
                 log.info("Se cayó una conexión de %s: %s", conexion.rol.value, resultado)
                 self.desconectar(conexion)
+
+    async def avisar_admin(self, evento: str, datos: dict | None = None) -> None:
+        """Cambios de la parte administrativa (stock, compras, gastos, proveedores, usuarios)."""
+        mensaje = {"evento": evento, "datos": datos or {}}
+        destinos = [c for c in list(self.conexiones) if c.rol == Rol.ADMIN]
+        await asyncio.gather(*(c.websocket.send_json(mensaje) for c in destinos), return_exceptions=True)
 
     async def avisar_menu(self) -> None:
         mensaje = {"evento": "menu_actualizado"}
