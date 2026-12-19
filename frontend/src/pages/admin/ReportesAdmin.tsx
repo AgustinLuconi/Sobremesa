@@ -34,10 +34,10 @@ function TiemposCocina() {
     <div className="space-y-4">
       <SelectorFechas {...fechas} />
       {error && <Aviso>{error}</Aviso>}
-      {r && r.pedidos === 0 && <p className="text-stone-500">No hay pedidos que hayan salido de cocina en estas fechas.</p>}
+      {r && r.pedidos === 0 && <p className="text-stone-500 dark:text-stone-400">No hay pedidos que hayan salido de cocina en estas fechas.</p>}
       {r && r.pedidos > 0 && (
         <>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-stone-600 dark:text-stone-300">
             Se mide desde que el pedido entra a cocina hasta que queda listo. Amarillo desde {r.umbrales.amarillo_min} min,
             rojo desde {r.umbrales.rojo_min} min.
           </p>
@@ -58,7 +58,7 @@ function TiemposCocina() {
                 {r.por_hora.map((h) => (
                   <li key={h.hora} className="flex justify-between">
                     <span>{String(h.hora).padStart(2, "0")}:00 · {h.pedidos} pedidos</span>
-                    <span className={h.promedio_min >= r.umbrales.rojo_min ? "font-semibold text-red-700" : ""}>{minutos(h.promedio_min)}</span>
+                    <span className={h.promedio_min >= r.umbrales.rojo_min ? "font-semibold text-red-700 dark:text-red-300" : ""}>{minutos(h.promedio_min)}</span>
                   </li>
                 ))}
               </ul>
@@ -78,7 +78,7 @@ function TiemposCocina() {
                 {r.mas_lentos.map((p) => (
                   <li key={p.pedido_id}>
                     <span className="font-medium">#{p.pedido_id} · {minutos(p.total_min)}</span>
-                    <span className="block text-xs text-stone-500">{p.detalle}</span>
+                    <span className="block text-xs text-stone-500 dark:text-stone-400">{p.detalle}</span>
                   </li>
                 ))}
               </ul>
@@ -110,7 +110,7 @@ function CostoReal() {
       {error && <Aviso>{error}</Aviso>}
       {r && (
         <>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-stone-600 dark:text-stone-300">
             El costo teórico sale de las recetas de lo que se vendió. El real es lo que bajó el stock: pedidos, mermas y
             ajustes de inventario. La diferencia es lo que se pierde sin que nadie lo anote.
           </p>
@@ -130,12 +130,12 @@ function CostoReal() {
                 <td className="p-3 font-medium">{i.nombre}</td>
                 <td className="p-3">{numero(i.teorico)} {NOMBRE_UNIDAD[i.unidad]}</td>
                 <td className="p-3">{numero(i.real)} {NOMBRE_UNIDAD[i.unidad]}</td>
-                <td className={`p-3 ${Number(i.diferencia) > 0 ? "text-red-700" : ""}`}>{numero(i.diferencia)} {NOMBRE_UNIDAD[i.unidad]}</td>
-                <td className={`p-3 font-semibold ${Number(i.diferencia_costo) > 0 ? "text-red-700" : ""}`}>{plata(i.diferencia_costo)}</td>
+                <td className={`p-3 ${Number(i.diferencia) > 0 ? "text-red-700 dark:text-red-300" : ""}`}>{numero(i.diferencia)} {NOMBRE_UNIDAD[i.unidad]}</td>
+                <td className={`p-3 font-semibold ${Number(i.diferencia_costo) > 0 ? "text-red-700 dark:text-red-300" : ""}`}>{plata(i.diferencia_costo)}</td>
               </tr>
             ))}
           </Tabla>
-          {!r.insumos.length && <p className="text-sm text-stone-500">No hubo movimientos de stock en estas fechas.</p>}
+          {!r.insumos.length && <p className="text-sm text-stone-500 dark:text-stone-400">No hubo movimientos de stock en estas fechas.</p>}
           <Tarjeta titulo={`Mermas en el período: ${plata(r.mermas)}`}>
             <ul className="space-y-1 text-sm">
               {r.mermas_por_motivo.map((m) => (
@@ -144,7 +144,7 @@ function CostoReal() {
                   <span>{plata(m.monto)}</span>
                 </li>
               ))}
-              {!r.mermas_por_motivo.length && <li className="text-stone-500">No se registraron mermas.</li>}
+              {!r.mermas_por_motivo.length && <li className="text-stone-500 dark:text-stone-400">No se registraron mermas.</li>}
             </ul>
           </Tarjeta>
         </>
@@ -169,12 +169,12 @@ function CostoReal() {
 }
 
 const CLASE: Record<ClasePlato, { nombre: string; estilo: string }> = {
-  ESTRELLA: { nombre: "⭐ Estrella", estilo: "bg-emerald-100 text-emerald-800" },
-  CABALLO: { nombre: "🐴 Caballo", estilo: "bg-sky-100 text-sky-800" },
-  ENIGMA: { nombre: "❓ Enigma", estilo: "bg-violet-100 text-violet-800" },
-  PERRO: { nombre: "🐶 Perro", estilo: "bg-red-100 text-red-700" },
-  SIN_RECETA: { nombre: "Sin receta", estilo: "bg-stone-200 text-stone-700" },
-  SIN_VENTAS: { nombre: "Sin ventas", estilo: "bg-stone-200 text-stone-700" },
+  ESTRELLA: { nombre: "⭐ Estrella", estilo: "bg-emerald-100 dark:bg-emerald-400/15 text-emerald-800 dark:text-emerald-200" },
+  CABALLO: { nombre: "🐴 Caballo", estilo: "bg-sky-100 dark:bg-sky-400/15 text-sky-800 dark:text-sky-200" },
+  ENIGMA: { nombre: "❓ Enigma", estilo: "bg-violet-100 dark:bg-violet-400/15 text-violet-800 dark:text-violet-200" },
+  PERRO: { nombre: "🐶 Perro", estilo: "bg-red-100 dark:bg-red-400/15 text-red-700 dark:text-red-300" },
+  SIN_RECETA: { nombre: "Sin receta", estilo: "bg-stone-200 dark:bg-carbon-700 text-stone-700 dark:text-stone-300" },
+  SIN_VENTAS: { nombre: "Sin ventas", estilo: "bg-stone-200 dark:bg-carbon-700 text-stone-700 dark:text-stone-300" },
 };
 
 function Menu() {
@@ -187,7 +187,7 @@ function Menu() {
       {error && <Aviso>{error}</Aviso>}
       {r && (
         <>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-stone-600 dark:text-stone-300">
             Un plato es popular si se vende al menos el {r.umbral_popularidad}% del total, y rentable si deja más que el
             margen promedio ({r.margen_promedio === null ? "sin datos" : plata(r.margen_promedio)} por plato).
             Se vendieron {r.total_vendidos} platos en estas fechas.
@@ -208,7 +208,7 @@ function Menu() {
                 <td className="p-3">{p.costo === null ? "—" : plata(p.costo)}</td>
                 <td className="p-3">{p.margen_unitario === null ? "—" : plata(p.margen_unitario)}</td>
                 <td className="p-3">{p.margen_total === null ? "—" : plata(p.margen_total)}</td>
-                <td className="min-w-64 p-3 text-xs text-stone-600">{p.consejo}</td>
+                <td className="min-w-64 p-3 text-xs text-stone-600 dark:text-stone-300">{p.consejo}</td>
               </tr>
             ))}
           </Tabla>

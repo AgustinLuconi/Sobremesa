@@ -63,17 +63,17 @@ export function ProveedoresAdmin() {
 
       <Tabla encabezados={["Proveedor", "Rubro", "Contacto", "Deuda", ""]}>
         {(proveedores ?? []).map((p) => (
-          <tr key={p.id} className={p.activo ? "" : "text-stone-400"}>
+          <tr key={p.id} className={p.activo ? "" : "text-stone-400 dark:text-stone-500"}>
             <td className="p-3">
               <p className="font-medium">{p.nombre}</p>
-              {p.cuit && <p className="text-xs text-stone-500">CUIT {p.cuit}</p>}
+              {p.cuit && <p className="text-xs text-stone-500 dark:text-stone-400">CUIT {p.cuit}</p>}
             </td>
             <td className="p-3">{p.rubro || "—"}</td>
             <td className="p-3 text-xs">
               {[p.telefono, p.email, p.direccion].filter(Boolean).join(" · ") || "—"}
-              {p.notas && <p className="text-stone-500">{p.notas}</p>}
+              {p.notas && <p className="text-stone-500 dark:text-stone-400">{p.notas}</p>}
             </td>
-            <td className={`p-3 font-medium ${Number(p.deuda) > 0 ? "text-orange-700" : ""}`}>{plata(p.deuda)}</td>
+            <td className={`p-3 font-medium ${Number(p.deuda) > 0 ? "text-orange-700 dark:text-orange-300" : ""}`}>{plata(p.deuda)}</td>
             <td className="p-3">
               <div className="flex justify-end gap-2">
                 <Boton variante="secundario" tamano="sm" onClick={() => editar(p)}>Editar</Boton>

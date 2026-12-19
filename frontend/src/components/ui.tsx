@@ -7,10 +7,10 @@ import { NOMBRE_ESTADO } from "../utils/formato";
 
 const VARIANTES = {
   primario: "bg-brasa-600 text-white shadow-sm hover:bg-brasa-700 active:bg-brasa-800",
-  secundario: "bg-white text-tinta ring-1 ring-inset ring-stone-300 hover:bg-stone-50 active:bg-stone-100",
-  peligro: "bg-white text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50 active:bg-red-100",
+  secundario: "bg-white dark:bg-carbon-800 text-tinta dark:text-stone-100 ring-1 ring-inset ring-stone-300 dark:ring-carbon-600 hover:bg-stone-50 dark:hover:bg-white/[0.03] active:bg-stone-100 dark:active:bg-carbon-700",
+  peligro: "bg-white dark:bg-carbon-800 text-red-700 dark:text-red-300 ring-1 ring-inset ring-red-300 dark:ring-red-400/40 hover:bg-red-50 dark:hover:bg-red-400/10 active:bg-red-100 dark:active:bg-red-400/15",
   exito: "bg-emerald-700 text-white shadow-sm hover:bg-emerald-800 active:bg-emerald-900",
-  fantasma: "text-stone-600 hover:bg-stone-900/5 hover:text-tinta",
+  fantasma: "text-stone-600 dark:text-stone-300 hover:bg-stone-900/5 dark:hover:bg-white/5 hover:text-tinta dark:hover:text-stone-100",
 };
 
 const TAMANOS = {
@@ -38,12 +38,12 @@ export function Boton({ variante = "primario", tamano = "md", className = "", ty
 /* ---------- Etiquetas de estado ---------- */
 
 const COLOR_ESTADO: Record<EstadoPedido, string> = {
-  PENDIENTE: "bg-amber-100 text-amber-900 [--punto:var(--color-amber-500)]",
-  CONFIRMADO: "bg-sky-100 text-sky-900 [--punto:var(--color-sky-500)]",
-  EN_PREPARACION: "bg-violet-100 text-violet-900 [--punto:var(--color-violet-500)]",
-  LISTO: "bg-emerald-100 text-emerald-900 [--punto:var(--color-emerald-600)]",
-  ENTREGADO: "bg-stone-200 text-stone-700 [--punto:var(--color-stone-500)]",
-  CANCELADO: "bg-red-100 text-red-800 [--punto:var(--color-red-500)]",
+  PENDIENTE: "bg-amber-100 dark:bg-amber-400/15 text-amber-900 dark:text-amber-200 [--punto:var(--color-amber-500)]",
+  CONFIRMADO: "bg-sky-100 dark:bg-sky-400/15 text-sky-900 dark:text-sky-200 [--punto:var(--color-sky-500)]",
+  EN_PREPARACION: "bg-violet-100 dark:bg-violet-400/15 text-violet-900 dark:text-violet-200 [--punto:var(--color-violet-500)]",
+  LISTO: "bg-emerald-100 dark:bg-emerald-400/15 text-emerald-900 dark:text-emerald-200 [--punto:var(--color-emerald-600)]",
+  ENTREGADO: "bg-stone-200 dark:bg-carbon-700 text-stone-700 dark:text-stone-300 [--punto:var(--color-stone-500)]",
+  CANCELADO: "bg-red-100 dark:bg-red-400/15 text-red-800 dark:text-red-200 [--punto:var(--color-red-500)]",
 };
 
 function Chip({ clase, children }: { clase: string; children: ReactNode }) {
@@ -60,9 +60,9 @@ export function EtiquetaEstado({ estado }: { estado: EstadoPedido }) {
 }
 
 const ESTILO_PAGO: Record<EstadoPago, { clase: string; texto: string }> = {
-  PENDIENTE: { clase: "bg-orange-100 text-orange-900 [--punto:var(--color-orange-500)]", texto: "Sin pagar" },
-  PAGADO: { clase: "bg-emerald-100 text-emerald-900 [--punto:var(--color-emerald-600)]", texto: "Pagado" },
-  REEMBOLSADO: { clase: "bg-stone-200 text-stone-700 [--punto:var(--color-stone-500)]", texto: "Devuelto" },
+  PENDIENTE: { clase: "bg-orange-100 dark:bg-orange-400/15 text-orange-900 dark:text-orange-200 [--punto:var(--color-orange-500)]", texto: "Sin pagar" },
+  PAGADO: { clase: "bg-emerald-100 dark:bg-emerald-400/15 text-emerald-900 dark:text-emerald-200 [--punto:var(--color-emerald-600)]", texto: "Pagado" },
+  REEMBOLSADO: { clase: "bg-stone-200 dark:bg-carbon-700 text-stone-700 dark:text-stone-300 [--punto:var(--color-stone-500)]", texto: "Devuelto" },
 };
 
 export function EtiquetaPago({ estado }: { estado: EstadoPago }) {
@@ -76,28 +76,27 @@ export function Columna({
   cantidad,
   children,
   vacio = "Nada por ahora",
-  oscuro = false,
   className = "",
 }: {
   titulo: string;
   cantidad: number;
   children: ReactNode;
   vacio?: string;
-  oscuro?: boolean;
   className?: string;
 }) {
   const id = useId();
-  const fondo = oscuro ? "bg-carbon-800/70 text-stone-300" : "bg-stone-900/[0.04] text-stone-600";
-  const contador = oscuro ? "bg-carbon-700 text-white" : "bg-white text-tinta shadow-sm";
   return (
-    <section aria-labelledby={id} className={`flex min-h-40 flex-col gap-3 rounded-2xl p-3 ${fondo} ${className}`}>
+    <section
+      aria-labelledby={id}
+      className={`flex min-h-40 flex-col gap-3 rounded-2xl bg-stone-900/[0.04] p-3 text-stone-600 dark:bg-white/[0.04] dark:text-stone-300 ${className}`}
+    >
       <h2 id={id} className="flex items-center justify-between px-1 text-xs font-bold uppercase tracking-wider">
         {titulo}
-        <span className={`cifras min-w-7 rounded-full px-2 py-0.5 text-center text-sm ${contador}`}>{cantidad}</span>
+        <span className="cifras min-w-7 rounded-full bg-white px-2 py-0.5 text-center text-sm text-tinta shadow-sm dark:bg-carbon-700 dark:text-stone-100">{cantidad}</span>
       </h2>
       {children}
       {cantidad === 0 && (
-        <p className={`rounded-xl border border-dashed py-8 text-center text-sm ${oscuro ? "border-carbon-700 text-stone-500" : "border-stone-300 text-stone-500"}`}>
+        <p className="rounded-xl border border-dashed border-stone-300 py-8 text-center text-sm text-stone-500 dark:border-white/15 dark:text-stone-400">
           {vacio}
         </p>
       )}
@@ -108,10 +107,10 @@ export function Columna({
 /* ---------- Avisos ---------- */
 
 const ESTILO_AVISO = {
-  error: "bg-red-50 text-red-900 ring-red-200",
-  alerta: "bg-amber-50 text-amber-950 ring-amber-300",
-  ok: "bg-emerald-50 text-emerald-900 ring-emerald-200",
-  info: "bg-sky-50 text-sky-950 ring-sky-200",
+  error: "bg-red-50 dark:bg-red-400/10 text-red-900 dark:text-red-200 ring-red-200 dark:ring-red-400/25",
+  alerta: "bg-amber-50 dark:bg-amber-400/10 text-amber-950 dark:text-amber-100 ring-amber-300 dark:ring-amber-400/40",
+  ok: "bg-emerald-50 dark:bg-emerald-400/10 text-emerald-900 dark:text-emerald-200 ring-emerald-200 dark:ring-emerald-400/25",
+  info: "bg-sky-50 dark:bg-sky-400/10 text-sky-950 dark:text-sky-100 ring-sky-200 dark:ring-sky-400/25",
 };
 
 /** Mensaje en línea. Los errores se anuncian a lectores de pantalla en el momento. */
@@ -142,11 +141,11 @@ export function Aviso({
 /* ---------- Formularios ---------- */
 
 export const campo =
-  "block w-full min-h-10 rounded-lg border-0 bg-white px-3 py-2 text-sm text-tinta shadow-sm ring-1 ring-inset ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brasa-500 focus:outline-none disabled:bg-stone-100";
+  "block w-full min-h-10 rounded-lg border-0 bg-white dark:bg-carbon-900 px-3 py-2 text-sm text-tinta dark:text-stone-100 shadow-sm ring-1 ring-inset ring-stone-300 dark:ring-carbon-600 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:ring-2 focus:ring-brasa-500 focus:outline-none disabled:bg-stone-100 dark:disabled:bg-carbon-700";
 
 /** Campo chico para editar dentro de una tabla. */
 export const campoChico =
-  "min-h-9 rounded-lg border-0 bg-white px-2 py-1 text-sm text-tinta ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-brasa-500 focus:outline-none disabled:bg-stone-100 disabled:text-stone-500";
+  "min-h-9 rounded-lg border-0 bg-white dark:bg-carbon-900 px-2 py-1 text-sm text-tinta dark:text-stone-100 ring-1 ring-inset ring-stone-300 dark:ring-carbon-600 focus:ring-2 focus:ring-brasa-500 focus:outline-none disabled:bg-stone-100 dark:disabled:bg-carbon-700 disabled:text-stone-500 dark:disabled:text-stone-400";
 
 /** Interruptor de sí/no (disponible, activo). Se anuncia como interruptor a lectores de pantalla. */
 export function Interruptor({ activo, alCambiar, etiqueta, textoSi, textoNo, disabled }: {
@@ -167,10 +166,10 @@ export function Interruptor({ activo, alCambiar, etiqueta, textoSi, textoNo, dis
       onClick={() => alCambiar(!activo)}
       className="inline-flex items-center gap-2 rounded-lg py-1 text-sm font-medium disabled:opacity-50"
     >
-      <span className={`relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors ${activo ? "bg-emerald-600" : "bg-stone-300"}`}>
-        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${activo ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+      <span className={`relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors ${activo ? "bg-emerald-600" : "bg-stone-300 dark:bg-carbon-600"}`}>
+        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform dark:bg-stone-100 ${activo ? "translate-x-[18px]" : "translate-x-0.5"}`} />
       </span>
-      <span className={activo ? "text-emerald-800" : "text-stone-500"}>{activo ? textoSi : textoNo}</span>
+      <span className={activo ? "text-emerald-800 dark:text-emerald-200" : "text-stone-500 dark:text-stone-400"}>{activo ? textoSi : textoNo}</span>
     </button>
   );
 }
@@ -179,9 +178,9 @@ export function Interruptor({ activo, alCambiar, etiqueta, textoSi, textoNo, dis
 export function Campo({ etiqueta, ayuda, children, className = "" }: { etiqueta: string; ayuda?: string; children: ReactNode; className?: string }) {
   return (
     <label className={`block space-y-1 ${className}`}>
-      <span className="text-sm font-medium text-stone-700">{etiqueta}</span>
+      <span className="text-sm font-medium text-stone-700 dark:text-stone-300">{etiqueta}</span>
       {children}
-      {ayuda && <span className="block text-xs text-stone-500">{ayuda}</span>}
+      {ayuda && <span className="block text-xs text-stone-500 dark:text-stone-400">{ayuda}</span>}
     </label>
   );
 }
@@ -190,7 +189,7 @@ export function Campo({ etiqueta, ayuda, children, className = "" }: { etiqueta:
 
 export function Tarjeta({ titulo, children, className = "", accion }: { titulo?: string; children: ReactNode; className?: string; accion?: ReactNode }) {
   return (
-    <section className={`rounded-2xl bg-white p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07] sm:p-5 ${className}`}>
+    <section className={`rounded-2xl bg-white dark:bg-carbon-800 p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07] dark:ring-white/[0.08] sm:p-5 ${className}`}>
       {(titulo || accion) && (
         <div className="mb-3 flex items-center justify-between gap-2">
           {titulo && <h3 className="font-semibold">{titulo}</h3>}
@@ -203,10 +202,10 @@ export function Tarjeta({ titulo, children, className = "", accion }: { titulo?:
 }
 
 export function Dato({ titulo, valor, tono = "normal" }: { titulo: string; valor: ReactNode; tono?: "normal" | "bien" | "mal" | "alerta" }) {
-  const color = { normal: "text-tinta", bien: "text-emerald-700", mal: "text-red-700", alerta: "text-orange-700" }[tono];
+  const color = { normal: "text-tinta dark:text-stone-100", bien: "text-emerald-700 dark:text-emerald-300", mal: "text-red-700 dark:text-red-300", alerta: "text-orange-700 dark:text-orange-300" }[tono];
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07]">
-      <p className="text-xs font-medium uppercase tracking-wider text-stone-500">{titulo}</p>
+    <div className="rounded-2xl bg-white dark:bg-carbon-800 p-4 shadow-tarjeta ring-1 ring-stone-900/[0.07] dark:ring-white/[0.08]">
+      <p className="text-xs font-medium uppercase tracking-wider text-stone-500 dark:text-stone-400">{titulo}</p>
       <p className={`cifras mt-1.5 text-2xl font-bold tracking-tight ${color}`}>{valor}</p>
     </div>
   );
@@ -214,9 +213,9 @@ export function Dato({ titulo, valor, tono = "normal" }: { titulo: string; valor
 
 export function Tabla({ encabezados, children }: { encabezados: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl bg-white shadow-tarjeta ring-1 ring-stone-900/[0.07]">
+    <div className="overflow-x-auto rounded-2xl bg-white dark:bg-carbon-800 shadow-tarjeta ring-1 ring-stone-900/[0.07] dark:ring-white/[0.08]">
       <table className="cifras w-full text-sm">
-        <thead className="bg-stone-50 text-left text-xs uppercase tracking-wider text-stone-500">
+        <thead className="bg-stone-50 dark:bg-white/[0.03] text-left text-xs uppercase tracking-wider text-stone-500 dark:text-stone-400">
           <tr>
             {encabezados.map((e) => (
               <th key={e} scope="col" className="whitespace-nowrap px-3 py-2.5 font-semibold">
@@ -225,7 +224,7 @@ export function Tabla({ encabezados, children }: { encabezados: string[]; childr
             ))}
           </tr>
         </thead>
-        <tbody className="[&>tr]:border-t [&>tr]:border-stone-100 [&>tr:hover]:bg-stone-50/60">{children}</tbody>
+        <tbody className="[&>tr]:border-t [&>tr]:border-stone-100 dark:[&>tr]:border-white/[0.07] [&>tr:hover]:bg-stone-50/60 dark:[&>tr:hover]:bg-white/[0.03]">{children}</tbody>
       </table>
     </div>
   );
@@ -256,7 +255,7 @@ export function Pestanas<T extends string>({
 }) {
   return (
     <nav aria-label={etiqueta} className="-mx-4 mb-5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-      <div className="inline-flex min-w-max gap-1 rounded-xl bg-stone-900/[0.05] p-1">
+      <div className="inline-flex min-w-max gap-1 rounded-xl bg-stone-900/[0.05] dark:bg-white/[0.06] p-1">
         {pestanas.map((p) => {
           const elegida = p.valor === activa;
           return (
@@ -266,12 +265,12 @@ export function Pestanas<T extends string>({
               aria-current={elegida ? "page" : undefined}
               onClick={() => alCambiar(p.valor)}
               className={`relative inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors ${
-                elegida ? "bg-white text-tinta shadow-sm" : "text-stone-600 hover:text-tinta"
+                elegida ? "bg-white dark:bg-carbon-700 text-tinta dark:text-stone-100 shadow-sm" : "text-stone-600 dark:text-stone-300 hover:text-tinta dark:hover:text-stone-100"
               }`}
             >
               {p.texto}
               {p.contador !== undefined && p.contador > 0 && (
-                <span className={`cifras rounded-full px-1.5 text-xs ${elegida ? "bg-brasa-600 text-white" : "bg-stone-900/10"}`}>{p.contador}</span>
+                <span className={`cifras rounded-full px-1.5 text-xs ${elegida ? "bg-brasa-600 text-white" : "bg-stone-900/10 dark:bg-white/10"}`}>{p.contador}</span>
               )}
               {p.alerta && <span aria-hidden className="size-2 rounded-full bg-amber-500" />}
             </button>
@@ -348,7 +347,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-tinta/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-tinta/50 dark:bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && alCerrar()}
     >
       <div
@@ -357,16 +356,16 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
-        className={`animar-entrada max-h-[92dvh] w-full ${ancho} space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:pb-5`}
+        className={`animar-entrada max-h-[92dvh] w-full ${ancho} space-y-4 overflow-y-auto rounded-t-3xl bg-white dark:bg-carbon-800 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:pb-5`}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id={idTitulo} className="text-lg font-bold tracking-tight">
               {titulo}
             </h2>
-            {descripcion && <p className="mt-0.5 text-sm text-stone-600">{descripcion}</p>}
+            {descripcion && <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">{descripcion}</p>}
           </div>
-          <button type="button" data-cerrar="si" onClick={alCerrar} aria-label="Cerrar" className="-m-1.5 rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-tinta">
+          <button type="button" data-cerrar="si" onClick={alCerrar} aria-label="Cerrar" className="-m-1.5 rounded-lg p-1.5 text-stone-400 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-carbon-700 hover:text-tinta dark:hover:text-stone-100">
             <IconoCerrar />
           </button>
         </div>
@@ -385,7 +384,7 @@ export function Cargando({ filas = 3, texto = "Cargando…" }: { filas?: number;
     <div role="status" aria-live="polite" className="space-y-3">
       <span className="sr-only">{texto}</span>
       {Array.from({ length: filas }, (_, i) => (
-        <div key={i} className="h-16 animate-pulse rounded-2xl bg-stone-900/[0.06]" />
+        <div key={i} className="h-16 animate-pulse rounded-2xl bg-stone-900/[0.06] dark:bg-white/[0.07]" />
       ))}
     </div>
   );
@@ -393,9 +392,9 @@ export function Cargando({ filas = 3, texto = "Cargando…" }: { filas?: number;
 
 export function Vacio({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-stone-300 px-6 py-10 text-center">
-      <p className="font-semibold text-stone-700">{titulo}</p>
-      {children && <div className="mt-1 text-sm text-stone-500">{children}</div>}
+    <div className="rounded-2xl border border-dashed border-stone-300 dark:border-white/15 px-6 py-10 text-center">
+      <p className="font-semibold text-stone-700 dark:text-stone-300">{titulo}</p>
+      {children && <div className="mt-1 text-sm text-stone-500 dark:text-stone-400">{children}</div>}
     </div>
   );
 }

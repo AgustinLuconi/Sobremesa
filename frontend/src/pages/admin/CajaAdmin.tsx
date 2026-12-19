@@ -29,7 +29,7 @@ export function CajaAdmin() {
                 <td className="p-3">{plata(t.total_cobrado)}</td>
                 <td className="p-3">{plata(t.efectivo_esperado)}</td>
                 <td className="p-3">{t.efectivo_contado === null ? "—" : plata(t.efectivo_contado)}</td>
-                <td className={`p-3 font-semibold ${dif === null ? "" : dif === 0 ? "text-emerald-700" : dif > 0 ? "text-amber-700" : "text-red-700"}`}>
+                <td className={`p-3 font-semibold ${dif === null ? "" : dif === 0 ? "text-emerald-700 dark:text-emerald-300" : dif > 0 ? "text-amber-700 dark:text-amber-300" : "text-red-700 dark:text-red-300"}`}>
                   {dif === null ? "—" : dif > 0 ? `+${plata(dif)}` : plata(dif)}
                 </td>
                 <td className="p-3 text-right">
@@ -39,7 +39,7 @@ export function CajaAdmin() {
             );
           })}
         </Tabla>
-        {turnos && !turnos.length && <p className="text-sm text-stone-500">Todavía no se abrió ninguna caja.</p>}
+        {turnos && !turnos.length && <p className="text-sm text-stone-500 dark:text-stone-400">Todavía no se abrió ninguna caja.</p>}
       </section>
       {detalle && (
         <Tarjeta titulo={`Turno #${detalle.id}`}>

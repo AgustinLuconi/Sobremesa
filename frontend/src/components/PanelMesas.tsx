@@ -15,10 +15,10 @@ export function useMesas() {
 }
 
 const ESTILO_MESA: Record<EstadoMesa, { caja: string; punto: string; texto: string }> = {
-  LIBRE: { caja: "bg-white ring-stone-900/[0.07]", punto: "bg-emerald-500", texto: "Libre" },
-  OCUPADA: { caja: "bg-sky-50 ring-sky-300", punto: "bg-sky-500", texto: "Ocupada" },
-  POR_COBRAR: { caja: "bg-amber-50 ring-amber-400", punto: "bg-amber-500", texto: "Pidió la cuenta" },
-  FUERA_DE_SERVICIO: { caja: "bg-stone-100 ring-stone-200 opacity-60", punto: "bg-stone-400", texto: "Fuera de servicio" },
+  LIBRE: { caja: "bg-white dark:bg-carbon-800 ring-stone-900/[0.07] dark:ring-white/[0.08]", punto: "bg-emerald-500", texto: "Libre" },
+  OCUPADA: { caja: "bg-sky-50 dark:bg-sky-400/10 ring-sky-300 dark:ring-sky-400/40", punto: "bg-sky-500", texto: "Ocupada" },
+  POR_COBRAR: { caja: "bg-amber-50 dark:bg-amber-400/10 ring-amber-400", punto: "bg-amber-500", texto: "Pidió la cuenta" },
+  FUERA_DE_SERVICIO: { caja: "bg-stone-100 dark:bg-carbon-700 ring-stone-200 dark:ring-white/10 opacity-60", punto: "bg-stone-400", texto: "Fuera de servicio" },
 };
 
 /** Plano de mesas: abrir una mesa, ver su cuenta, dividirla y cobrarla. */
@@ -59,12 +59,12 @@ export function PanelMesas({ alPedirParaMesa }: { alPedirParaMesa?: (mesa: Mesa)
       {errorAccion && <Aviso alCerrar={() => setErrorAccion(null)}>{errorAccion}</Aviso>}
       {zonas.map((zona) => (
         <section key={zona}>
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-stone-500">{zona}</h3>
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">{zona}</h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {mesas.filter((m) => m.zona === zona).map((m) => (
               <div key={m.id} className={`cifras flex flex-col rounded-2xl p-3.5 shadow-tarjeta ring-1 ${ESTILO_MESA[m.estado].caja}`}>
                 <p className="text-lg font-bold tracking-tight">Mesa {m.nombre}</p>
-                <p className="flex items-center gap-1.5 text-xs text-stone-600">
+                <p className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-300">
                   <span aria-hidden className={`size-2 rounded-full ${ESTILO_MESA[m.estado].punto}`} />
                   {ESTILO_MESA[m.estado].texto}
                   {m.comensales ? ` · ${m.comensales} pers.` : ` · ${m.capacidad} lugares`}
@@ -73,10 +73,10 @@ export function PanelMesas({ alPedirParaMesa }: { alPedirParaMesa?: (mesa: Mesa)
                   <p className="mt-1 text-sm">
                     {plata(m.total)}
                     {Number(m.saldo) > 0 && Number(m.saldo) !== Number(m.total) && (
-                      <span className="text-orange-700"> (falta {plata(m.saldo)})</span>
+                      <span className="text-orange-700 dark:text-orange-300"> (falta {plata(m.saldo)})</span>
                     )}
-                    {m.abierta_en && <span className="block text-xs text-stone-500">Abierta {hace(m.abierta_en)}</span>}
-                    {m.pedidos_en_curso > 0 && <span className="block text-xs text-sky-700">{m.pedidos_en_curso} pedido(s) en curso</span>}
+                    {m.abierta_en && <span className="block text-xs text-stone-500 dark:text-stone-400">Abierta {hace(m.abierta_en)}</span>}
+                    {m.pedidos_en_curso > 0 && <span className="block text-xs text-sky-700 dark:text-sky-300">{m.pedidos_en_curso} pedido(s) en curso</span>}
                   </p>
                 )}
                 <div className="mt-auto flex flex-wrap gap-1 pt-3">
@@ -171,9 +171,9 @@ function ModalCuenta({ cuentaId, alCerrar }: { cuentaId: number; alCerrar: () =>
       ancho="max-w-lg"
     >
       <div className="cifras grid grid-cols-3 gap-2 text-center text-sm">
-        <div className="rounded-xl bg-stone-100 p-2.5"><span className="block text-xs text-stone-500">Total</span><strong>{plata(cuenta.total)}</strong></div>
-        <div className="rounded-xl bg-stone-100 p-2.5"><span className="block text-xs text-stone-500">Pagado</span><strong>{plata(cuenta.pagado)}</strong></div>
-        <div className="rounded-xl bg-brasa-50 p-2.5 ring-1 ring-inset ring-brasa-200"><span className="block text-xs text-brasa-800">Falta</span><strong className="text-brasa-800">{plata(cuenta.saldo)}</strong></div>
+        <div className="rounded-xl bg-stone-100 dark:bg-carbon-700 p-2.5"><span className="block text-xs text-stone-500 dark:text-stone-400">Total</span><strong>{plata(cuenta.total)}</strong></div>
+        <div className="rounded-xl bg-stone-100 dark:bg-carbon-700 p-2.5"><span className="block text-xs text-stone-500 dark:text-stone-400">Pagado</span><strong>{plata(cuenta.pagado)}</strong></div>
+        <div className="rounded-xl bg-brasa-50 dark:bg-brasa-400/10 p-2.5 ring-1 ring-inset ring-brasa-200 dark:ring-brasa-400/30"><span className="block text-xs text-brasa-800 dark:text-brasa-200">Falta</span><strong className="text-brasa-800 dark:text-brasa-200">{plata(cuenta.saldo)}</strong></div>
       </div>
 
       {error && <Aviso>{error}</Aviso>}
@@ -181,11 +181,11 @@ function ModalCuenta({ cuentaId, alCerrar }: { cuentaId: number; alCerrar: () =>
 
       <div className="max-h-64 space-y-2 overflow-y-auto">
         {cuenta.pedidos.map((p) => <TarjetaPedido key={p.id} pedido={p} mostrarPago={false} />)}
-        {!cuenta.pedidos.length && <p className="text-sm text-stone-500">Todavía no pidieron nada.</p>}
+        {!cuenta.pedidos.length && <p className="text-sm text-stone-500 dark:text-stone-400">Todavía no pidieron nada.</p>}
       </div>
 
       {!cerrada && Number(cuenta.saldo) > 0 && (
-        <section className="space-y-2 rounded-2xl bg-stone-50 p-3 ring-1 ring-inset ring-stone-200">
+        <section className="space-y-2 rounded-2xl bg-stone-50 dark:bg-white/[0.03] p-3 ring-1 ring-inset ring-stone-200 dark:ring-white/10">
           <h3 className="font-semibold">Dividir la cuenta</h3>
           <div className="flex flex-wrap items-center gap-2">
             <input aria-label="Cantidad de partes" className={`${campo} w-20`} type="number" inputMode="numeric" min="2" max="50" value={partes} onChange={(e) => setPartes(e.target.value)} />
@@ -193,11 +193,11 @@ function ModalCuenta({ cuentaId, alCerrar }: { cuentaId: number; alCerrar: () =>
           </div>
           {montosDivision.length > 0 && (
             <p className="text-sm">Cada uno paga: {montosDivision.map((m, i) => (
-              <button key={i} className="mr-1 rounded bg-white px-1 underline" onClick={() => setMonto(m)}>{plata(m)}</button>
+              <button key={i} className="mr-1 rounded bg-white dark:bg-carbon-800 px-1 underline" onClick={() => setMonto(m)}>{plata(m)}</button>
             ))}</p>
           )}
           <details>
-            <summary className="cursor-pointer text-sm text-stone-600">Por lo que consumió cada uno</summary>
+            <summary className="cursor-pointer text-sm text-stone-600 dark:text-stone-300">Por lo que consumió cada uno</summary>
             <ul className="mt-1 space-y-1 text-sm">
               {todosLosItems.map((i) => (
                 <li key={i.id}>

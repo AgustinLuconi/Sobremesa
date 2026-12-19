@@ -147,6 +147,14 @@ Si se corta la conexión, el front reintenta solo y recarga la lista para no per
 
 > Los avisos viven en memoria del proceso, así que el backend corre con un solo worker. Para escalar a varios habría que repartir los eventos con Redis o con `LISTEN/NOTIFY` de PostgreSQL.
 
+### Modo claro y oscuro
+
+Todas las pantallas tienen modo claro y oscuro. Se cambia con el botón de sol/luna de la barra de arriba (en el ingreso, arriba a la derecha) y la elección queda guardada en ese navegador.
+
+Si nunca se eligió nada, la app sigue el modo del sistema (celular o compu) y cambia sola si el sistema cambia. La excepción es cocina: arranca en oscuro, porque en la tablet refleja menos y se lee mejor de lejos, pero si en esa tablet se elige claro, queda claro.
+
+En el código, los colores oscuros van con la variante `dark:` de Tailwind al lado de cada color claro. La regla de qué modo usar está en `src/tema/Tema.tsx` y repetida en un script chico de `index.html` que la aplica antes de que cargue React, para que no se vea un parpadeo blanco.
+
 ## Estructura
 
 ```
@@ -176,6 +184,7 @@ frontend/
     components/          # tarjeta de pedido, menú con carrito, cobro, etc.
     hooks/               # usePedidos y el WebSocket compartido
     api/                 # cliente HTTP y tipos
+    tema/                # modo claro y oscuro (botón y elección guardada)
 docker-compose.yml
 ```
 

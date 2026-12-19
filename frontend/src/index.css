@@ -1,16 +1,23 @@
 @import "tailwindcss";
 
+/* Modo oscuro por clase: <html class="dark">. La elige el botón de la barra de arriba (ver tema/Tema.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
   Tokens de diseño. Tailwind 4 los convierte en clases: bg-brasa-600, text-tinta, bg-papel, etc.
   - brasa: color de marca (terracota), solo para la acción principal de cada pantalla.
   - papel / tinta: fondo cálido y texto casi negro, en vez del gris frío por defecto.
-  - carbon: superficies oscuras de la pantalla de cocina.
+  - carbon: fondo y superficies del modo oscuro (marrón muy oscuro, no gris frío).
+    900 = fondo de la página, 800 = tarjetas, 700 = botones y hover, 600 = bordes de campos.
 */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
 
   --color-papel: #f6f3ee;
+  /* Un poco más oscuro que el stone-500 de Tailwind (#79716b) para que el texto secundario
+     llegue a 4.5:1 sobre papel y sobre stone-100 */
+  --color-stone-500: #6f6863;
   --color-tinta: #1f1b17;
 
   --color-brasa-50: #fdf4ef;
@@ -24,6 +31,7 @@
   --color-brasa-800: #7c2e1b;
   --color-brasa-900: #652819;
 
+  --color-carbon-600: #4d4640;
   --color-carbon-700: #3a3530;
   --color-carbon-800: #2a2622;
   --color-carbon-900: #1b1916;
@@ -41,13 +49,27 @@
     border-color: var(--color-stone-200, currentColor);
   }
 
+  .dark,
+  .dark *,
+  .dark ::after,
+  .dark ::before,
+  .dark ::backdrop,
+  .dark ::file-selector-button {
+    border-color: rgb(255 255 255 / 0.1);
+  }
+
+  /* Barras de scroll, selects y calendarios nativos también en oscuro */
+  html.dark {
+    color-scheme: dark;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     scrollbar-gutter: stable;
   }
 
   body {
-    @apply bg-papel font-sans text-tinta antialiased;
+    @apply bg-papel font-sans text-tinta antialiased dark:bg-carbon-900 dark:text-stone-100;
   }
 
   /* Un solo estilo de foco, visible solo al navegar con teclado */

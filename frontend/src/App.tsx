@@ -6,6 +6,7 @@ import { ProveedorDialogos } from "./components/Dialogos";
 import { Logo } from "./components/ui";
 import { ProveedorTiempoReal } from "./hooks/useTiempoReal";
 import { Ingreso } from "./pages/Ingreso";
+import { ProveedorTema } from "./tema/Tema";
 
 // Cada rol baja solo el código de su pantalla: el cliente no descarga el panel de admin
 const Cliente = lazy(() => import("./pages/Cliente").then((m) => ({ default: m.Cliente })));
@@ -15,7 +16,7 @@ const Admin = lazy(() => import("./pages/admin/Admin").then((m) => ({ default: m
 
 function PantallaCarga() {
   return (
-    <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-3 text-stone-500">
+    <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-3 text-stone-500 dark:text-stone-400">
       <Logo className="size-10 animate-pulse" />
       <span className="text-sm">Cargando…</span>
     </div>
@@ -52,7 +53,9 @@ export function App() {
     <ProveedorAuth>
       <ProveedorDialogos>
         <BrowserRouter>
-          <Rutas />
+          <ProveedorTema>
+            <Rutas />
+          </ProveedorTema>
         </BrowserRouter>
       </ProveedorDialogos>
     </ProveedorAuth>

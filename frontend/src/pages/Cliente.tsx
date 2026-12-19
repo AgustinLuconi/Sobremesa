@@ -17,8 +17,8 @@ function Progreso({ pedido }: { pedido: Pedido }) {
   return (
     <ol aria-label="Avance del pedido" className="mt-3 grid grid-cols-5 gap-1 px-1 text-center text-[11px] leading-tight">
       {PASOS.map((paso, i) => (
-        <li key={paso} aria-current={i === actual ? "step" : undefined} className={i <= actual ? "font-semibold text-brasa-700" : "text-stone-400"}>
-          <div className={`mb-1 h-1.5 rounded-full ${i < actual ? "bg-brasa-500" : i === actual ? "bg-brasa-600" : "bg-stone-200"}`} />
+        <li key={paso} aria-current={i === actual ? "step" : undefined} className={i <= actual ? "font-semibold text-brasa-700 dark:text-brasa-300" : "text-stone-400 dark:text-stone-500"}>
+          <div className={`mb-1 h-1.5 rounded-full ${i < actual ? "bg-brasa-500" : i === actual ? "bg-brasa-600" : "bg-stone-200 dark:bg-carbon-700"}`} />
           {NOMBRE_ESTADO[paso]}
         </li>
       ))}
@@ -106,7 +106,7 @@ export function Cliente() {
         <MenuCarrito
           textoConfirmar="Hacer pedido"
           extras={
-            <div className="space-y-3 border-t border-stone-200 pt-4">
+            <div className="space-y-3 border-t border-stone-200 dark:border-white/10 pt-4">
               <Campo etiqueta="¿Dónde lo comés?">
                 <select className={campo} value={tipo} onChange={(e) => setTipo(e.target.value as TipoPedido)}>
                   <option value="PARA_LLEVAR">Para llevar</option>
@@ -146,13 +146,13 @@ export function Cliente() {
         <div className="space-y-8">
           {activos.length > 0 && (
             <section>
-              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-stone-500">En curso</h2>
+              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">En curso</h2>
               <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{activos.map(tarjeta)}</ul>
             </section>
           )}
           {anteriores.length > 0 && (
             <section>
-              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-stone-500">Anteriores</h2>
+              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Anteriores</h2>
               <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{anteriores.map(tarjeta)}</ul>
             </section>
           )}

@@ -105,7 +105,7 @@ function DialogoTexto({ opciones, alTerminar }: { opciones: OpcionesTexto; alTer
     <Modal titulo={opciones.titulo} descripcion={opciones.mensaje} alCerrar={() => alTerminar(null)}>
       <form onSubmit={enviar} className="space-y-4">
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-stone-700">{opciones.etiqueta}</span>
+          <span className="text-sm font-medium text-stone-700 dark:text-stone-300">{opciones.etiqueta}</span>
           <input
             data-autofoco
             className={campo}
@@ -115,7 +115,7 @@ function DialogoTexto({ opciones, alTerminar }: { opciones: OpcionesTexto; alTer
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
           />
-          {minimo > 0 && <span className="block text-xs text-stone-500">Mínimo {minimo} caracteres.</span>}
+          {minimo > 0 && <span className="block text-xs text-stone-500 dark:text-stone-400">Mínimo {minimo} caracteres.</span>}
         </label>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Boton variante="secundario" onClick={() => alTerminar(null)}>Volver</Boton>

@@ -32,7 +32,7 @@ export function DetalleTurno({ caja }: { caja: EstadoCaja }) {
           {caja.cobros_por_metodo.map((m) => (
             <Linea key={m.nombre} texto={NOMBRE_METODO[m.nombre as keyof typeof NOMBRE_METODO] ?? m.nombre} valor={m.monto} />
           ))}
-          {!caja.cobros_por_metodo.length && <li className="text-stone-500">Todavía no hay cobros.</li>}
+          {!caja.cobros_por_metodo.length && <li className="text-stone-500 dark:text-stone-400">Todavía no hay cobros.</li>}
           <Linea texto="Total" valor={caja.total_cobrado} fuerte />
         </ul>
       </Tarjeta>
@@ -46,11 +46,11 @@ export function DetalleTurno({ caja }: { caja: EstadoCaja }) {
           {caja.efectivo_contado !== null && <Linea texto="Se contó" valor={caja.efectivo_contado} />}
         </ul>
         {diferencia !== null && (
-          <p className={`mt-2 rounded px-2 py-1 text-sm font-semibold ${diferencia === 0 ? "bg-emerald-50 text-emerald-800" : diferencia > 0 ? "bg-amber-50 text-amber-900" : "bg-red-50 text-red-800"}`}>
+          <p className={`mt-2 rounded px-2 py-1 text-sm font-semibold ${diferencia === 0 ? "bg-emerald-50 dark:bg-emerald-400/10 text-emerald-800 dark:text-emerald-200" : diferencia > 0 ? "bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-200" : "bg-red-50 dark:bg-red-400/10 text-red-800 dark:text-red-200"}`}>
             {diferencia === 0 ? "La caja cerró justa." : diferencia > 0 ? `Sobran ${plata(diferencia)}.` : `Faltan ${plata(-diferencia)}.`}
           </p>
         )}
-        {caja.notas && <p className="mt-2 text-sm text-stone-600">Nota: {caja.notas}</p>}
+        {caja.notas && <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">Nota: {caja.notas}</p>}
       </Tarjeta>
       {caja.movimientos.length > 0 && (
         <Tarjeta titulo="Retiros e ingresos" className="lg:col-span-2">
@@ -58,7 +58,7 @@ export function DetalleTurno({ caja }: { caja: EstadoCaja }) {
             {caja.movimientos.map((m) => (
               <li key={m.id} className="flex justify-between gap-2">
                 <span>{hora(m.creado_en)} · {m.tipo === "RETIRO" ? "Retiro" : "Ingreso"}: {m.motivo}</span>
-                <span className={m.tipo === "RETIRO" ? "text-red-700" : "text-emerald-700"}>
+                <span className={m.tipo === "RETIRO" ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"}>
                   {m.tipo === "RETIRO" ? "−" : "+"}{plata(m.monto)}
                 </span>
               </li>
@@ -107,7 +107,7 @@ export function PanelCaja() {
 
       {caja === null && !cierre && (
         <Tarjeta titulo="La caja está cerrada">
-          <p className="mb-3 text-sm text-stone-600">Abrila con el cambio que hay en el cajón para empezar el turno.</p>
+          <p className="mb-3 text-sm text-stone-600 dark:text-stone-300">Abrila con el cambio que hay en el cajón para empezar el turno.</p>
           <div className="flex flex-wrap gap-2">
             <input aria-label="Fondo de cambio" className={`${campo} w-48`} type="number" min="0" step="0.01" placeholder="Fondo de cambio"
               value={fondo} onChange={(e) => setFondo(e.target.value)} />
@@ -120,7 +120,7 @@ export function PanelCaja() {
 
       {caja && (
         <>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-stone-600 dark:text-stone-300">
             Caja abierta por {caja.abierta_por} a las {hora(caja.abierta_en)}.
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -146,7 +146,7 @@ export function PanelCaja() {
               </Boton>
             </Tarjeta>
             <Tarjeta titulo="Cerrar caja">
-              <p className="mb-2 text-sm text-stone-600">Contá el efectivo del cajón y cargalo. El sistema calcula si sobra o falta.</p>
+              <p className="mb-2 text-sm text-stone-600 dark:text-stone-300">Contá el efectivo del cajón y cargalo. El sistema calcula si sobra o falta.</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <input aria-label="Efectivo contado" className={campo} type="number" min="0" step="0.01" placeholder="Efectivo contado" value={contado}
                   onChange={(e) => setContado(e.target.value)} />

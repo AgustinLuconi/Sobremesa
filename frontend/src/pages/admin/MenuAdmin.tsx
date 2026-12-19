@@ -41,18 +41,18 @@ function EditorReceta({ producto, insumos }: { producto: Producto; insumos: Insu
               {insumos.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
             </select>
             <input className={campo} type="number" min="0.001" step="0.001" placeholder={insumo ? NOMBRE_UNIDAD[insumo.unidad] : "Cantidad"} value={item.cantidad} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, cantidad: e.target.value } : x)))} />
-            <button className="px-2 text-stone-400 hover:text-red-600" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
+            <button className="px-2 text-stone-400 dark:text-stone-400 hover:text-red-600 dark:hover:text-red-400" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
           </div>
         );
       })}
       <div className="flex flex-wrap items-center gap-2">
         <Boton variante="secundario" onClick={() => setItems([...items, { insumo_id: "", cantidad: "" }])}>+ Insumo</Boton>
         <Boton onClick={guardar}>Guardar receta</Boton>
-        <span className="text-sm text-stone-600">
+        <span className="text-sm text-stone-600 dark:text-stone-300">
           Costo aprox. {plata(costo)} · margen {margen.toFixed(0)}%
         </span>
       </div>
-      {estado && <p className="text-sm text-stone-600">{estado}</p>}
+      {estado && <p className="text-sm text-stone-600 dark:text-stone-300">{estado}</p>}
     </div>
   );
 }
@@ -127,7 +127,7 @@ export function MenuAdmin() {
       </div>
 
       <Tarjeta titulo="Recetas: qué insumos usa cada producto">
-        <p className="mb-3 text-sm text-stone-600">
+        <p className="mb-3 text-sm text-stone-600 dark:text-stone-300">
           Cuando cocina empieza un pedido, se descuentan estos insumos del stock.
         </p>
         <select className={`${campo} mb-3 max-w-sm`} value={productoReceta ?? ""} onChange={(e) => setProductoReceta(e.target.value ? Number(e.target.value) : null)}>
