@@ -87,13 +87,15 @@ class PedidoCrear(BaseModel):
     items: list[ItemCrear] = Field(min_length=1)
     tipo: TipoPedido = TipoPedido.PARA_LLEVAR
     mesa: str | None = Field(default=None, max_length=20)
+    # Si se indica, el pedido va a la cuenta abierta de esa mesa (y se abre una si está libre)
+    mesa_id: int | None = None
     notas: str = Field(default="", max_length=500)
     # Solo lo usa recepción cuando toma un pedido en el mostrador
     nombre_cliente: str | None = Field(default=None, max_length=100)
 
     @model_validator(mode="after")
     def mesa_si_es_en_mesa(self):
-        if self.tipo == TipoPedido.MESA and not self.mesa:
+        if self.tipo == TipoPedido.MESA and not self.mesa and self.mesa_id is None:
             raise ValueError("Indicá el número de mesa")
         return self
 

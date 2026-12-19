@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlmodel import Session, select
 
-from app.models import Categoria, Insumo, Producto, Proveedor, RecetaItem, Rol, UnidadMedida, Usuario
+from app.models import Categoria, Insumo, Mesa, Producto, Proveedor, RecetaItem, Rol, UnidadMedida, Usuario
 from app.security import hashear_password
 
 PASSWORD_DEMO = "demo1234"
@@ -62,7 +62,20 @@ MENU = {
 }
 
 
+# nombre, capacidad, zona
+MESAS = [(str(n), 4, "Salón") for n in range(1, 9)] + [("Terraza 1", 2, "Terraza"), ("Terraza 2", 6, "Terraza")]
+
+
+def cargar_mesas(session: Session) -> None:
+    """Mesas de ejemplo. Se cargan aparte para que también aparezcan en bases que ya tenían datos."""
+    if session.exec(select(Mesa)).first() is not None:
+        return
+    session.add_all(Mesa(nombre=n, capacidad=c, zona=z) for n, c, z in MESAS)
+    session.commit()
+
+
 def cargar_demo(session: Session) -> None:
+    cargar_mesas(session)
     if session.exec(select(Usuario)).first() is not None:
         return  # ya hay datos
 

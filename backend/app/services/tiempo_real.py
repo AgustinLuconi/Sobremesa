@@ -73,6 +73,12 @@ class GestorConexiones:
         destinos = [c for c in list(self.conexiones) if c.rol == Rol.ADMIN]
         await asyncio.gather(*(c.websocket.send_json(mensaje) for c in destinos), return_exceptions=True)
 
+    async def avisar_personal(self, evento: str, datos: dict | None = None) -> None:
+        """Cambios de caja y mesas: les interesan a recepción y al admin."""
+        mensaje = {"evento": evento, "datos": datos or {}}
+        destinos = [c for c in list(self.conexiones) if c.rol in (Rol.RECEPCION, Rol.ADMIN)]
+        await asyncio.gather(*(c.websocket.send_json(mensaje) for c in destinos), return_exceptions=True)
+
     async def avisar_menu(self) -> None:
         mensaje = {"evento": "menu_actualizado"}
         await asyncio.gather(
